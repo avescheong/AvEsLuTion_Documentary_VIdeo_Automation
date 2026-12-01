@@ -1,0 +1,261 @@
+import { useMemo, useState } from 'react';
+import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Copy, Download, FileCode2 } from 'lucide-react';
+import { FORMAT_CONFIG, SURFACE_CONFIG } from '../data/curatedTopics';
+import type { BundleFileEntry, DocumentaryProject, StepId } from '../types/studio';
+import { buildReadinessChecks } from '../utils/documentary';
+
+interface Step4ExportProps {
+  project: DocumentaryProject;
+  manifest: BundleFileEntry[];
+  hasAudio: boolean;
+  onDownloadZip: () => void;
+  onDownloadJsonOnly: () => void;
+  onCopyText: (text: string, message: string) => void;
+  onGotoStep: (step: StepId) => void;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1048576) return `${(bytes / 1048576).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
+export function Step4Export({
+  project,
+  manifest,
+  hasAudio,
+  onDownloadZip,
+  onDownloadJsonOnly,
+  onCopyText,
+  onGotoStep,
+}: Step4ExportProps) {
+  const textFiles = useMemo(() => manifest.filter((m) => !m.isBinary), [manifest]);
+  const [selectedFileName, setSelectedFileName] = useState<string>(() => textFiles[2]?.name || textFiles[0]?.name || '');
+
+  const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
+  const surface = SURFACE_CONFIG[project.surface] || SURFACE_CONFIG.map_board;
+  const checks = useMemo(() => buildReadinessChecks(project, hasAudio), [project, hasAudio]);
+  const hasBlockingError = checks.some((c) => c.status === 'error');
+  const totalBytes = useMemo(() => manifest.reduce((sum, f) => sum + f.sizeBytes, 0), [manifest]);
+
+  const inspectedFile = textFiles.find((f) => f.name === selectedFileName) || textFiles[0];
+  const promptFile = manifest.find((f) => f.name === 'gemini_webchat_prompt.txt');
+
+  return (
+    <div className="space-y-6">
+      {/* Primary Export Launchpad */}
+      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
+          <div>
+            <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+              03. Self-Contained Render Bundle · {manifest.length} Files · {formatBytes(totalBytes)}
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              {project.title || 'Untitled Documentary'}
+            </h1>
+            <p className="mt-1 font-mono text-xs text-slate-600 tabular-nums dark:text-slate-400">
+              {fmt.label} ({fmt.shortLabel}) · {project.duration.toFixed(1)}s (
+              {Math.round(project.duration * 30).toLocaleString()} frames @ 30fps) · {surface.name}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onDownloadZip}
+              disabled={hasBlockingError}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Download {manifest.length}-File ZIP Bundle
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onCopyText(
+                  typeof promptFile?.data === 'string' ? promptFile.data : '',
+                  'Copied Gemini Task / Web Chat prompt.',
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+            >
+              <Copy className="h-4 w-4" aria-hidden="true" />
+              Copy Gemini Prompt
+            </button>
+          </div>
+        </div>
+
+        {/* Pre-Flight Readiness Checks */}
+        <div className="mt-5">
+          <h2 className="mb-3 font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+            Pre-Flight Readiness Checks
+          </h2>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {checks.map((chk) => {
+              const targetStep: StepId = chk.id === 'title' ? 'step1' : 'step2';
+              return (
+                <div
+                  key={chk.id}
+                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-[#131b2c]/70"
+                >
+                  <div className="flex items-start gap-2.5">
+                    {chk.status === 'ok' && (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    )}
+                    {chk.status === 'warn' && (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    )}
+                    {chk.status === 'error' && (
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />
+                    )}
+                    <div>
+                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">{chk.label}</div>
+                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{chk.detail}</p>
+                    </div>
+                  </div>
+                  {chk.status !== 'ok' && (
+                    <button
+                      type="button"
+                      onClick={() => onGotoStep(targetStep)}
+                      className="shrink-0 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      Fix →
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Complete, Accurate Manifest Table */}
+        <div className="mt-6">
+          <div className="mb-2.5 flex items-baseline justify-between">
+            <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+              Complete Bundle Manifest ({manifest.length} Files Packed in ZIP)
+            </h2>
+            <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
+              Total uncompressed: {formatBytes(totalBytes)}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+            <table className="w-full border-collapse text-left text-xs" data-testid="bundle-manifest-table">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-[#131b2c] dark:text-slate-400">
+                  <th className="px-3 py-2">#</th>
+                  <th className="px-3 py-2">Filename</th>
+                  <th className="px-3 py-2">Purpose</th>
+                  <th className="px-3 py-2 text-right">Size</th>
+                  <th className="px-3 py-2 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {manifest.map((entry, idx) => (
+                  <tr key={entry.name} className="hover:bg-slate-50/70 dark:hover:bg-[#131b2c]/50">
+                    <td className="px-3 py-2.5 font-mono text-slate-500 tabular-nums dark:text-slate-400">
+                      {idx + 1} / {manifest.length}
+                    </td>
+                    <td className="px-3 py-2.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                      {entry.name}
+                    </td>
+                    <td className="px-3 py-2.5 text-slate-600 dark:text-slate-400">{entry.role}</td>
+                    <td className="px-3 py-2.5 text-right font-mono text-slate-600 tabular-nums dark:text-slate-300">
+                      {formatBytes(entry.sizeBytes)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right font-mono font-semibold">
+                      {entry.status === 'ready' ? (
+                        <span className="text-emerald-700 dark:text-emerald-400">Ready</span>
+                      ) : (
+                        <span className="text-amber-700 dark:text-amber-400">Script only</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            <strong>How to render your 1080p MP4:</strong> Upload the downloaded <code className="font-mono">.zip</code> to <strong>Gemini Task / Agent Mode</strong> and paste the prompt, or unzip locally and run <code className="font-mono">python3 render_all.py</code> (drop optional archival images into <code className="font-mono">assets/beat_01.png</code>). On Windows, right-click the <code className="font-mono">.zip</code> → <em>Properties</em> → check <strong>Unblock</strong> before extracting.
+          </p>
+        </div>
+      </section>
+
+      {/* Tabbed Bundle File Inspector */}
+      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileCode2 className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+              Inspect Bundle Files
+            </h2>
+          </div>
+          {inspectedFile && typeof inspectedFile.data === 'string' && (
+            <button
+              type="button"
+              onClick={() => onCopyText(inspectedFile.data as string, `Copied ${inspectedFile.name}.`)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              Copy {inspectedFile.name}
+            </button>
+          )}
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Bundle file inspector tabs"
+          className="mb-3 flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#131b2c]"
+        >
+          {textFiles.map((file) => {
+            const active = inspectedFile?.name === file.name;
+            return (
+              <button
+                key={file.name}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelectedFileName(file.name)}
+                className={`rounded-md px-2.5 py-1.5 font-mono text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                }`}
+              >
+                {file.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <pre
+          data-testid="file-inspector-code"
+          className="max-h-[360px] overflow-auto rounded-lg bg-[#0a0f1d] p-4 font-mono text-xs leading-relaxed text-slate-200"
+        >
+          {typeof inspectedFile?.data === 'string' ? inspectedFile.data : ''}
+        </pre>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <button
+          type="button"
+          onClick={() => onGotoStep('step2')}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back: Voice & Beats
+        </button>
+
+        <button
+          type="button"
+          onClick={onDownloadJsonOnly}
+          className="text-xs font-semibold text-slate-600 underline-offset-4 hover:text-blue-600 hover:underline dark:text-slate-400 dark:hover:text-blue-400"
+        >
+          Fallback: Download single brief .json only
+        </button>
+      </div>
+    </div>
+  );
+}

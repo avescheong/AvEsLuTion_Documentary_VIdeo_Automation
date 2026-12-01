@@ -1,0 +1,8 @@
+{
+  "name": "AvEsLuTion Documentary Studio",
+  "description": "End-to-end documentary pre-production, script pacing, voiceover synthesis, live evidence-board animatic preview, and self-contained MP4 render bundle builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

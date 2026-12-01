@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AvEsLuTion - Documentary Videos Template | v5.2 Studio</title>
+<style>
+  /* Elegant White (Default) Theme */
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --input-bg: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+    --cobalt: #2563eb;
+    --cobalt-hover: #1d4ed8;
+    --cobalt-soft: #eff6ff;
+    --cobalt-border: #bfdbfe;
+    --red: #d0312d;
+    --red-soft: #fef2f2;
+    --emerald: #059669;
+    --emerald-soft: #ecfdf5;
+    --emerald-border: #a7f3d0;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --font-serif: Georgia, "Times New Roman", serif;
+  }
+
+  /* Elegant Black (Second Option) Theme */
+  body.theme-dark {
+    --bg: #070a12;
+    --surface: #0e1422;
+    --surface-2: #151e32;
+    --input-bg: #090e1a;
+    --border: #1f2c46;
+    --border-strong: #324468;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --cobalt: #60a5fa;
+    --cobalt-hover: #3b82f6;
+    --cobalt-soft: rgba(96, 165, 250, 0.14);
+    --cobalt-border: rgba(96, 165, 250, 0.35);
+    --red: #ef4444;
+    --red-soft: rgba(208, 49, 45, 0.16);
+    --emerald: #34d399;
+    --emerald-soft: rgba(52, 211, 153, 0.14);
+    --emerald-border: rgba(52, 211, 153, 0.35);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.5);
+    --code-bg: #050810;
+    --code-text: #cbd5e1;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    min-height: 100vh;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  /* Minimalist Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-logo { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; }
+  .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; color: var(--text); }
+  .brand-sub { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+
+  .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Segmented Pills */
+  .pill-group {
+    display: inline-flex; align-items: center;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 3px; gap: 2px;
+  }
+  .pill-btn {
+    border: none; background: transparent; color: var(--text-muted);
+    padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .pill-btn:hover { color: var(--text); }
+  .pill-btn.active {
+    background: var(--surface); color: var(--cobalt);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+  }
+  body.theme-dark .pill-btn.active { background: var(--cobalt-soft); color: var(--cobalt); }
+
+  /* Buttons */
+  button, .btn {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    border-radius: var(--radius-sm); padding: 8px 14px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none; transition: all 0.15s ease; white-space: nowrap;
+  }
+  button:hover, .btn:hover { border-color: var(--cobalt); color: var(--cobalt); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--cobalt); border-color: var(--cobalt); color: #ffffff;
+  }
+  .btn-primary:hover { background: var(--cobalt-hover); border-color: var(--cobalt-hover); color: #ffffff; }
+
+  .btn-emerald {
+    background: var(--emerald); border-color: var(--emerald); color: #ffffff;
+  }
+  .btn-emerald:hover { filter: brightness(0.92); color: #ffffff; }
+
+  .btn-soft {
+    background: var(--cobalt-soft); border-color: var(--cobalt-border); color: var(--cobalt);
+  }
+  .btn-soft:hover { background: var(--cobalt); color: #ffffff; }
+
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+  .btn-xs { padding: 4px 9px; font-size: 11.5px; }
+
+  /* Centered Container + Clean 4-Step Horizontal Stepper */
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  .stepper {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    margin-bottom: 22px;
+  }
+  .step-tab {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+    padding: 11px 12px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; text-align: left; transition: all 0.15s ease;
+  }
+  .step-tab:hover { border-color: var(--cobalt-border); }
+  .step-tab.active {
+    border-color: var(--cobalt); background: var(--cobalt-soft);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.1);
+  }
+  .step-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--surface-2); color: var(--text-muted);
+    font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-tab.active .step-num { background: var(--cobalt); color: #ffffff; }
+  .step-label { font-size: 12.5px; font-weight: 700; color: var(--text); display: block; }
+  .step-sub { font-size: 11px; color: var(--text-dim); display: block; }
+
+  /* Panels & Cards */
+  .panel { display: none; flex-direction: column; gap: 16px; }
+  .panel.active { display: flex; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-md);
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .card-title { font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+  .card-desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: var(--cobalt-soft); color: var(--cobalt);
+    border: 1px solid var(--cobalt-border);
+  }
+  .badge.emerald { background: var(--emerald-soft); color: var(--emerald); border-color: var(--emerald-border); }
+  .badge.amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(217, 119, 6, 0.3); }
+
+  /* Form Elements */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+
+  input[type="text"], input[type="number"], input[type="password"], textarea, select {
+    width: 100%; background: var(--input-bg); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    padding: 9px 12px; font-family: inherit; font-size: 13.5px; outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--cobalt); box-shadow: 0 0 0 3px var(--cobalt-soft);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  textarea.mono { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; }
+
+  .inline-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .inline-row input { flex: 1; min-width: 180px; }
+
+  /* Status Strip */
+  .status-box {
+    margin-top: 10px; padding: 10px 13px; border-radius: var(--radius-sm);
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 12.5px; color: var(--text-muted); font-family: var(--font-mono);
+  }
+
+  /* Topic Grid (10 Picks) */
+  .topic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .topic-card {
+    text-align: left; flex-direction: column; align-items: flex-start; white-space: normal;
+    padding: 13px; border-radius: 11px; background: var(--surface);
+    border: 1px solid var(--border); gap: 5px; width: 100%;
+  }
+  .topic-card:hover { border-color: var(--cobalt); background: var(--cobalt-soft); color: var(--text); }
+  .topic-card.selected { border-color: var(--cobalt); background: var(--cobalt-soft); box-shadow: 0 0 0 1px var(--cobalt); }
+  .topic-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 6px; }
+  .topic-num { font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: var(--cobalt); }
+  .topic-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .topic-hook { font-size: 11.5px; color: var(--text-muted); line-height: 1.4; }
+
+  /* Format & Duration Chips */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
+  }
+  .chip.active { background: var(--cobalt); color: #ffffff; border-color: var(--cobalt); }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed var(--border-strong); border-radius: var(--radius);
+    background: var(--surface-2); padding: 24px 18px; text-align: center;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--cobalt); background: var(--cobalt-soft); }
+  .dropzone-title { font-size: 14px; font-weight: 700; color: var(--text); }
+  .dropzone-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  /* Live Animatic Canvas */
+  .canvas-wrap {
+    width: 100%; border-radius: 11px; overflow: hidden;
+    border: 1px solid var(--border); background: #090e1a;
+  }
+  .canvas-wrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .anim-controls {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px;
+    padding: 8px 12px; border-radius: var(--radius-sm);
+    background: var(--surface-2); border: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .anim-controls input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--cobalt); }
+  .tc { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--cobalt); }
+
+  /* Final ZIP Launchpad */
+  .zip-hero {
+    text-align: center; padding: 28px 20px;
+    border: 1px solid var(--cobalt-border);
+    background: linear-gradient(180deg, var(--cobalt-soft) 0%, var(--surface) 100%);
+  }
+  .btn-zip-big {
+    background: var(--cobalt); border-color: var(--cobalt); color: #ffffff;
+    padding: 14px 28px; font-size: 15px; font-weight: 800; border-radius: 12px;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+  }
+  .btn-zip-big:hover { background: var(--cobalt-hover); color: #ffffff; transform: translateY(-1px); }
+
+  .manifest-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 20px 0 16px; text-align: left; }
+  .manifest-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  }
+  .manifest-item.ok { border-color: var(--emerald-border); }
+  .manifest-name {
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .manifest-meta { font-size: 11px; color: var(--text-dim); }
+
+  .win-note {
+    margin-top: 12px; font-size: 12px; color: var(--text-muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 9px 12px; display: inline-block;
+  }
+
+  /* Collapsible Advanced Drawer */
+  details.drawer {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 18px;
+  }
+  details.drawer summary {
+    cursor: pointer; font-size: 13px; font-weight: 700; color: var(--text-muted);
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details.drawer summary::-webkit-details-marker { display: none; }
+  .code-box {
+    margin-top: 12px; background: var(--code-bg); color: var(--code-text);
+    border-radius: 10px; padding: 14px; font-family: var(--font-mono);
+    font-size: 12px; line-height: 1.55; max-height: 320px; overflow: auto;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  .step-footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 8px; gap: 10px;
+  }
+
+  .hidden-file { display: none; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 90;
+    background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35);
+    opacity: 0; transform: translateY(8px); pointer-events: none; transition: all 0.2s ease;
+  }
+  body.theme-dark .toast { background: #1e3a8a; border: 1px solid var(--cobalt); }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 780px) {
+    .stepper { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .grid-3, .grid-4, .topic-grid, .manifest-grid { grid-template-columns: 1fr; }
+    .topbar { padding: 10px 14px; }
+    .container { padding: 16px 14px 48px; }
+  }
+
+  .beat-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .beat-table th, .beat-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .beat-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 700; }
+  .beat-time { font-family: var(--font-mono); font-size: 12px; color: var(--cobalt); white-space: nowrap; font-weight: 700; }
+
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" fill="none" aria-label="AvEsLuTion Logo">
+      <rect width="28" height="28" rx="7" fill="#0f172a" />
+      <path d="M7 19.5L13.4 7.5C13.7 6.95 14.48 6.98 14.74 7.55L18.1 14.9C16.2 14.15 13.7 14.35 11.4 15.8L9.5 19.5H7Z" fill="#ffffff" />
+      <path d="M12.9 18.6C14.7 16.9 17.5 16.4 21 17.6L19.4 20.5C17.1 19.6 15.0 19.6 12.9 20.5V18.6Z" fill="#60a5fa" />
+    </svg>
+    <div>
+      <div class="brand-title">AvEsLuTion - Documentary Videos Template</div>
+      <div class="brand-sub" id="modeSubLabel">Online Mode · 4 Simple Steps to Gemini Web Chat</div>
+    </div>
+  </div>
+
+  <div class="topbar-controls">
+    <!-- Online Default / Offline Option -->
+    <div class="pill-group" role="group" aria-label="Mode">
+      <button type="button" id="btnModeOnline" class="pill-btn active">Online</button>
+      <button type="button" id="btnModeOffline" class="pill-btn">Offline</button>
+    </div>
+
+    <!-- White Default / Black Option -->
+    <div class="pill-group" role="group" aria-label="Theme">
+      <button type="button" id="btnThemeLight" class="pill-btn active">White</button>
+      <button type="button" id="btnThemeDark" class="pill-btn">Black</button>
+    </div>
+
+    <!-- Real Typewriter Sound Toggle -->
+    <button type="button" id="btnSoundToggle" class="btn-sm">Sound: ON</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Clean 4-Step Progress Stepper -->
+  <nav class="stepper" id="stepper">
+    <button type="button" class="step-tab active" data-step="step1">
+      <span class="step-num">1</span>
+      <span><span class="step-label">Pick Topic</span><span class="step-sub" id="stSub1">10 Hot Picks</span></span>
+    </button>
+    <button type="button" class="step-tab" data-step="step2">
+      <span class="step-num">2</span>
+      <span><span class="step-label">Format &amp; Script</span><span class="step-sub">Length &amp; Clean VO</span></span>
+    </button>
+    <button type="button" class="step-tab" data-step="step3">
+      <span class="step-num">3</span>
+      <span><span class="step-label">Voice &amp; Timing</span><span class="step-sub">AvEsLution_Voice</span></span>
+    </button>
+    <button type="button" class="step-tab" data-step="step4">
+      <span class="step-num">4</span>
+      <span><span class="step-label">Download ZIP</span><span class="step-sub">Drop in Gemini Chat</span></span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 1: TOPIC (ONLINE DEFAULT WITH API + ZERO-KEY CHAT BRIDGE)        -->
+  <!-- ===================================================================== -->
+  <section id="step1" class="panel active">
+    <!-- Online Controls Block (Hidden in Offline Mode) -->
+    <div class="card" id="onlineTopicCard">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Get 10 Latest Hot Topics</div>
+          <div class="card-desc">Use your Gemini API key (<code>gemini-3.8-flash</code>) OR copy the free Gemini Web Chat prompt to get live web-searched topics &amp; VO script.</div>
+        </div>
+        <span class="badge emerald">Online First</span>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="selCategory">Category Track</label>
+          <select id="selCategory">
+            <option value="mixed">All 3 Mix (Recent News + History + UFO)</option>
+            <option value="recent_news">Section 1 · Recent News Stories</option>
+            <option value="historical">Section 2 · Historical Documentaries</option>
+            <option value="ufo">Section 3 · UFO / UAP Documentaries</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpFocus">Optional Focus / Keyword</label>
+          <input type="text" id="inpFocus" placeholder="e.g. AI chips, Malaysia, finance, espionage">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="keyGemini">Gemini API Key (Optional — stored locally only)</label>
+        <div class="inline-row">
+          <input type="password" id="keyGemini" placeholder="AIza... (or skip and use Free Gemini Chat Prompt below)" autocomplete="off">
+          <button type="button" id="btnToggleKey" class="btn-sm">Show</button>
+          <select id="selModel" style="width:auto;min-width:170px;">
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-3.8-pro">gemini-3.8-pro</option>
+          </select>
+          <button type="button" id="btnTestKey" class="btn-sm">Auto-Detect</button>
+        </div>
+      </div>
+
+      <div class="inline-row" style="margin-top:12px;">
+        <button type="button" id="btnGenTopicsApi" class="btn-primary">Generate 10 Hot Topics (API)</button>
+        <button type="button" id="btnCopyTopicsBridge" class="btn-soft">Copy Free Gemini Web Chat Prompt (No Key)</button>
+        <button type="button" class="btn-sm" data-goto="step3">Already have Gemini's VO JSON? Import at Step 3 →</button>
+      </div>
+      <div class="status-box" id="topicStatus">Ready — click Generate 10 Hot Topics (API), use the Free Gemini Web Chat Prompt, or pick from the 10 curated stories below.</div>
+    </div>
+
+    <!-- 10 Clickable Topic Cards -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Choose Your Documentary Topic</div>
+          <div class="card-desc">Click any card below or type your own title.</div>
+        </div>
+        <span class="badge" id="pickedBadge">Sarajevo 1914</span>
+      </div>
+      <div class="field">
+        <label for="inpTitle">Selected Title (Editable)</label>
+        <input type="text" id="inpTitle" placeholder="Type any documentary title...">
+      </div>
+      <div class="topic-grid" id="topicGrid"></div>
+    </div>
+
+    <div class="step-footer">
+      <span style="font-size:12px;color:var(--text-dim);">Auto-saved locally</span>
+      <button type="button" class="btn-primary" data-goto="step2">Next: Format &amp; Script →</button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 2: FORMAT, LENGTH & CLEAN VOICE OVER SCRIPT                      -->
+  <!-- ===================================================================== -->
+  <section id="step2" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Video Format, Length &amp; Visual Style</div>
+          <div class="card-desc">Pick your aspect ratio, runtime, and evidence-board surface.</div>
+        </div>
+        <span class="badge" id="kpiTargetWords">216 words @ 140 WPM</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>Video Format</label>
+          <div class="chips" id="fmtChips">
+            <button type="button" class="chip active" data-fmt="16:9">16:9 YouTube</button>
+            <button type="button" class="chip" data-fmt="9:16">9:16 Shorts</button>
+            <button type="button" class="chip" data-fmt="1:1">1:1 Square</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Video Length</label>
+          <div class="chips" id="durChips">
+            <button type="button" class="chip" data-dur="60">60s</button>
+            <button type="button" class="chip active" data-dur="92.6">90s</button>
+            <button type="button" class="chip" data-dur="180">3 min</button>
+            <button type="button" class="chip" data-dur="300">5 min</button>
+            <button type="button" class="chip" data-dur="600">10 min</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:8px;">
+        <div class="field">
+          <label for="selSurface">Evidence Board Surface</label>
+          <select id="selSurface">
+            <option value="map_board">Map Board (Dark Teal · Locations &amp; Geopolitics)</option>
+            <option value="paper_press">Paper Press (Cream Grid · News &amp; Finance)</option>
+            <option value="scrapbook_dossier">Scrapbook Dossier (Charcoal · Biographies)</option>
+            <option value="chalk_case_board">Chalk Case Board (Green-Black · Crime &amp; Probes)</option>
+            <option value="digital_coda">Digital Coda (Obsidian · Tech &amp; Data)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inpSubtitle">End-Card Tagline</label>
+          <input type="text" id="inpSubtitle" placeholder="e.g. THE SPARK">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Clean Voice Over Script (Zero Beats / Zero Timestamps)</div>
+          <div class="card-desc" id="voCountLabel">0 words · Est. 0:00 @ 140 WPM</div>
+        </div>
+        <div class="inline-row">
+          <button type="button" id="btnGenScriptApi" class="btn-primary btn-sm">Generate Script (API)</button>
+          <button type="button" id="btnCopyVoBridge" class="btn-soft btn-sm">Copy Gemini Chat VO Prompt</button>
+          <button type="button" id="btnCopyCleanVo" class="btn-sm">Copy Script</button>
+        </div>
+      </div>
+      <textarea id="inpVoScript" class="mono" rows="8" placeholder="Write, generate, or paste your pure continuous narration here..."></textarea>
+      <div class="status-box" id="scriptStatus">Tip: Typing here plays subtle typewriter feedback (toggle Sound in the top bar).</div>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" data-goto="step1">← Back: Topic</button>
+      <button type="button" class="btn-primary" data-goto="step3">Next: Voice &amp; Timing →</button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 3: AvEsLution_Voice HANDOFF, IMPORT VO PACK & LIVE ANIMATIC      -->
+  <!-- ===================================================================== -->
+  <section id="step3" class="panel">
+    <!-- Optional Paste Box for Gemini Web Chat VO Pack -->
+    <details class="drawer" id="importDrawer">
+      <summary>
+        <span>Import Clean VO Pack from Gemini Web Chat (Click to paste JSON or upload file)</span>
+        <span class="badge">Optional Bridge</span>
+      </summary>
+      <div style="margin-top:12px;">
+        <textarea id="inpPastePack" class="mono" rows="4" placeholder="Paste the JSON block (or plain VO script) returned by Gemini Web Chat..."></textarea>
+        <div class="inline-row" style="margin-top:8px;">
+          <input type="file" id="packFileInput" class="hidden-file" accept=".json,.txt">
+          <button type="button" id="btnApplyPack" class="btn-emerald btn-sm">Unpack &amp; Auto-Fill Project</button>
+          <button type="button" id="btnUploadPack" class="btn-sm">Upload .json / .txt</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">1. Generate Voice Over in AvEsLution_Voice</div>
+          <div class="card-desc">Copy your clean script, open AvEsLution_Voice on GitHub to create <code>vo.mp3</code>, then drop it below.</div>
+        </div>
+        <div class="inline-row">
+          <button type="button" id="btnCopyForVoice" class="btn-soft btn-sm">Copy Clean Script</button>
+          <a href="https://github.com/avescheong/AvEsLution_Voice" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open AvEsLution_Voice ↗</a>
+        </div>
+      </div>
+
+      <input type="file" id="audioInput" class="hidden-file" accept="audio/*,.mp3,.wav,.m4a">
+      <div class="dropzone" id="audioDropzone">
+        <div class="dropzone-title" id="audioDropTitle">Drop your finished vo.mp3 / vo.wav here (or click to browse)</div>
+        <div class="dropzone-sub" id="audioDropSub">Auto-reads exact spoken duration, syncs all documentary beats, and packs the real MP3 inside your final ZIP bundle.</div>
+      </div>
+      <audio id="voPlayer" controls style="width:100%;margin-top:12px;display:none;"></audio>
+    </div>
+
+    <!-- Clean Editorial Beat & Timing Sheet (Syllable-Weighted to Audio Duration) -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">2. Synced Beat &amp; Timing Sheet</div>
+          <div class="card-desc">Every sentence weighted proportionally by syllable count to match your voiceover pacing—zero truncated lines.</div>
+        </div>
+        <span class="badge" id="beatSheetCount">0 Beats</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="beat-table">
+          <thead><tr><th>#</th><th>Time</th><th>Visual Recipe</th><th>Spoken Line (Full)</th></tr></thead>
+          <tbody id="beatSheetBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="step-footer">
+      <button type="button" data-goto="step2">← Back: Format &amp; Script</button>
+      <button type="button" class="btn-primary" data-goto="step4">Next: Download 4-File ZIP →</button>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 4: ONE-BUTTON 4-FILE ZIP BUNDLE FOR GEMINI WEB CHAT              -->
+  <!-- ===================================================================== -->
+  <section id="step4" class="panel">
+    <div class="card zip-hero">
+      <span class="badge emerald" style="margin-bottom:10px;">Ready for Gemini Web Chat · AvEsLuTion Branded</span>
+      <h1 style="font-size:22px;font-weight:800;letter-spacing:-0.02em;" id="finalHeroTitle">Sarajevo 1914: The Spark That Ignited World War I</h1>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:4px;" id="finalHeroMeta">16:9 (1920×1080) · 92.6s (2,778 frames) · Map Board</p>
+
+      <div class="inline-row" style="justify-content:center;margin-top:20px;gap:12px;">
+        <button type="button" id="btnDownloadZip" class="btn-zip-big">
+          ⬇ Download Complete Render Bundle (.zip)
+        </button>
+        <button type="button" id="btnCopyMasterPrompt" style="padding:14px 20px;border-radius:12px;font-weight:700;">
+          Copy Gemini Task Prompt
+        </button>
+      </div>
+
+      <div class="manifest-grid">
+        <div class="manifest-item ok">
+          <span class="badge emerald" style="width:fit-content;">1 / 4</span>
+          <div class="manifest-name" id="mBrief">aveslution_brief.json</div>
+          <div class="manifest-meta">Master documentary brief</div>
+        </div>
+        <div class="manifest-item ok">
+          <span class="badge emerald" style="width:fit-content;">2 / 4</span>
+          <div class="manifest-name">cues.json</div>
+          <div class="manifest-meta">Audio &amp; typewriter SFX cues</div>
+        </div>
+        <div class="manifest-item ok">
+          <span class="badge emerald" style="width:fit-content;">3 / 4</span>
+          <div class="manifest-name">gemini_webchat_prompt.txt</div>
+          <div class="manifest-meta">Paste-ready prompt</div>
+        </div>
+        <div class="manifest-item" id="mAudioCard">
+          <span class="badge amber" id="mAudioBadge" style="width:fit-content;">4 / 4</span>
+          <div class="manifest-name" id="mAudioName">vo_script.txt</div>
+          <div class="manifest-meta" id="mAudioMeta">Drop MP3 in Step 3 to include audio</div>
+        </div>
+      </div>
+
+      <div class="win-note">
+        <strong>How to Render Your 1080p MP4:</strong> Upload the downloaded <code>.zip</code> (includes Brief JSON, <code>cues.json</code>, your MP3, <code>render_all.py</code>, and <code>sound_bed.py</code>) into <strong>Gemini Task / Agent Mode</strong> and paste the prompt—or unzip locally and run <code>python3 render_all.py</code>.
+        (Standard Gemini Web Chat cannot run FFmpeg. On Windows, right-click the <code>.zip</code> → <em>Properties</em> → <strong>Unblock</strong> if opening locally.)
+      </div>
+    </div>
+
+    <details class="drawer">
+      <summary>
+        <span>Inspect Master Prompt &amp; JSON (Optional)</span>
+        <span class="badge" id="jsonSizeBadge">0 KB</span>
+      </summary>
+      <pre class="code-box" id="codePreview"></pre>
+    </details>
+
+    <div class="step-footer">
+      <button type="button" data-goto="step3">← Back: Voice &amp; Timing</button>
+      <button type="button" id="btnDownloadJsonOnly" class="btn-xs">Fallback: Download Single .json Only</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  const BRAND = "AvEsLuTion - Documentary Videos Template";
+  const VOICE_REPO = "https://github.com/avescheong/AvEsLution_Voice";
+  const STORAGE_KEY = "aveslution_v5_state";
+  const KEY_STORE = "aveslution_v5_key";
+
+  const FORMATS = {
+    "16:9": { res: "1920x1080", label: "16:9 YouTube" },
+    "9:16": { res: "1080x1920", label: "9:16 Shorts" },
+    "1:1":  { res: "1080x1080", label: "1:1 Square" }
+  };
+
+  const SURFACES = {
+    map_board: { name: "Map Board", hex: "#16282a", bgr: [42, 40, 22], card: "#eae3d2" },
+    paper_press: { name: "Paper Press", hex: "#dfd7c3", bgr: [195, 215, 223], card: "#f5f1e6" },
+    scrapbook_dossier: { name: "Scrapbook Dossier", hex: "#1e2022", bgr: [34, 32, 30], card: "#ebe4d4" },
+    chalk_case_board: { name: "Chalk Case Board", hex: "#16221c", bgr: [28, 34, 22], card: "#e6dfd0" },
+    digital_coda: { name: "Digital Coda", hex: "#0a0c10", bgr: [16, 12, 10], card: "#d8dee9" }
+  };
+
+  const CURATED_TOPICS = [
+    { title: "The Export Control Probe: How AI Chips Crossed Borders", subtitle: "THE SILICON TRAIL", category: "recent_news", surface: "paper_press", premise: "Tracing how restricted high-density GPUs moved through shell distributors despite export bans." },
+    { title: "Operation Dark Cable: Undersea Fiber Disruptions", subtitle: "BENEATH THE SEABED", category: "recent_news", surface: "map_board", premise: "Mapping anchor-drag incidents and transponder blackouts across critical subsea internet corridors." },
+    { title: "The Sovereign Gold Repatriation Wave", subtitle: "VAULT TO VAULT", category: "recent_news", surface: "digital_coda", premise: "Why central banks quietly shifted hundreds of tons of physical bullion back into domestic vaults." },
+    { title: "The Shadow Fleet: Tracking Sanctioned Oil Tankers", subtitle: "GHOST TRANSPONDERS", category: "recent_news", surface: "map_board", premise: "Reconstructing ship-to-ship transfers and spoofed maritime coordinates from open radar logs." },
+    { title: "Sarajevo 1914: The Spark That Ignited World War I", subtitle: "THE SPARK", category: "historical", surface: "map_board", premise: "How a wrong turn at Latin Bridge turned a local political assassination into a global war." },
+    { title: "Operation Mincemeat (1943): The Corpse That Fooled an Army", subtitle: "THE BRIEFCASE", category: "historical", surface: "scrapbook_dossier", premise: "How British intelligence planted forged invasion plans off Spain to mask the Sicily landing." },
+    { title: "The Antwerp Diamond Vault Heist (2003)", subtitle: "IMPOSSIBLE VAULT", category: "historical", surface: "chalk_case_board", premise: "How a five-person crew bypassed 10 layers of magnetic, seismic, and Doppler security." },
+    { title: "USS Nimitz 2004: The Tic-Tac Radar Encounter", subtitle: "FLIR1 ARCHIVE", category: "ufo", surface: "map_board", premise: "Cross-referencing AEGIS SPY-1 radar drops from 80,000 feet with F/A-18 visual intercepts." },
+    { title: "Rendlesham Forest (1980): The Halt Memo", subtitle: "RAF BENTWATERS", category: "ufo", surface: "chalk_case_board", premise: "Examining Lt. Col. Charles Halt's official memo, radiation readings, and cassette tape." },
+    { title: "The Belgian Wave (1989–1990): F-16 Lock-On Logs", subtitle: "BLACK TRIANGLE", category: "ufo", surface: "map_board", premise: "Analyzing Belgian Air Force radar lock data and ground-station confirmations during the 1990 intercept." }
+  ];
+
+  // =========================================================================
+  // REAL WEB AUDIO API TYPEWRITER & DOCUMENTARY SFX ENGINE (ZERO FILES)
+  // =========================================================================
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function playTypeClick(gainVal) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.032;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.005));
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1800 + Math.random() * 700;
+    filter.Q.value = 1.6;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(gainVal || 0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(now);
+  }
+
+  function playPaperWhoosh() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const dur = 0.16;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.sin((i / data.length) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env * 0.3;
+    }
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = "lowpass";
+    f.frequency.setValueAtTime(300, now); f.frequency.exponentialRampToValueAtTime(1400, now + dur * 0.5);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.08, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(now);
+  }
+
+  // Play crisp typewriter click when typing in any text field/textarea
+  let lastKeyTs = 0;
+  document.addEventListener("keydown", e => {
+    if (!soundEnabled) return;
+    const tag = e.target && e.target.tagName;
+    if ((tag === "INPUT" || tag === "TEXTAREA") && e.key.length === 1) {
+      const now = performance.now();
+      if (now - lastKeyTs > 28) { playTypeClick(0.11); lastKeyTs = now; }
+    }
+  });
+
+  // =========================================================================
+  // STATE (ONLINE-FIRST + WHITE DEFAULT)
+  // =========================================================================
+  let onlineMode = true;
+  let darkTheme = false;
+  let topics = CURATED_TOPICS.slice();
+  let loadedAudioBytes = null;
+
+  let state = loadState();
+  let apiCfg = loadKeyCfg();
+
+  function loadState() {
+    try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch (e) {}
+    return {
+      title: "Sarajevo 1914: The Spark That Ignited World War I",
+      subtitle: "THE SPARK",
+      category: "historical",
+      aspect: "16:9",
+      duration: 92.6,
+      surface: "map_board",
+      premise: "How a wrong turn at Latin Bridge turned a local political assassination into a global war.",
+      voFilename: "vo.mp3",
+      voScript: "How did the assassination of one man help plunge Europe into World War I? On June 28, 1914, Archduke Franz Ferdinand, heir to the throne of Austria-Hungary, arrived in Sarajevo with his wife, Sophie. By the end of the morning, both would be dead, and within weeks Europe would be heading toward war. During the royal visit, a first bomb attack failed. Later, route confusion stalled the archduke's car beside Gavrilo Princip. Two shots changed the twentieth century forever.",
+      beats: []
+    };
+  }
+  function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function loadKeyCfg() {
+    try {
+      const r = localStorage.getItem(KEY_STORE);
+      if (r) { const k = JSON.parse(r); if (!k.model || /2\.5|2\.0|1\.5/.test(k.model)) k.model = "gemini-3.8-flash"; return k; }
+    } catch (e) {}
+    return { key: "", model: "gemini-3.8-flash" };
+  }
+  function saveKeyCfg() { try { localStorage.setItem(KEY_STORE, JSON.stringify(apiCfg)); } catch (e) {} }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+  function countWords(t) { const s = (t || "").trim(); return s ? s.split(/\s+/).length : 0; }
+  function fmtMMSS(sec) { const s = Math.max(0, Math.round(sec)); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+  function fmtTC(sec) { const m = Math.floor(sec / 60), s = (sec % 60).toFixed(1); return (m < 10 ? "0" : "") + m + ":" + (parseFloat(s) < 10 ? "0" : "") + s; }
+  function slugify(s) { return (s || "documentary").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 36) || "documentary"; }
+  function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function estimateSyllables(sentence) {
+    return sentence.split(/\s+/).reduce((sum, w) => {
+      const m = w.toLowerCase().match(/[aeiouy]+/g);
+      return sum + Math.max(1, m ? m.length : 1) + (/\d/.test(w) ? 2 : 0);
+    }, 0);
+  }
+
+  function rebuildBeats() {
+    const sents = (state.voScript || state.title).split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+    const list = sents.length ? sents : [state.title || "Documentary"];
+    const dur = Math.max(10, Number(state.duration) || 90);
+    const weights = list.map(estimateSyllables);
+    const totalW = Math.max(1, weights.reduce((a, b) => a + b, 0));
+    const midRecipes = ["REVEAL_PHOTO", "YEAR_CARD", "NAME_TAG", "DOC_FOCUS", "THESIS", "STAMP", "DOC_FOCUS", "CONNECT", "NETWORK_REVEAL"];
+    const vinIdx = list.length >= 5 ? Math.floor(list.length * 0.68) : -1;
+    state.beats = [];
+    let cursor = 0;
+    for (let i = 0; i < list.length; i++) {
+      const span = (weights[i] / totalW) * dur;
+      const t0 = Number(cursor.toFixed(2));
+      const t1 = Number((i === list.length - 1 ? dur : cursor + span).toFixed(2));
+      cursor += span;
+      const rec = i === list.length - 1 ? "TITLE_GLITCH" : (i === vinIdx ? "VINTAGE_2D_INSERT" : midRecipes[i % midRecipes.length]);
+      const sent = list[i];
+      state.beats.push({
+        index: i + 1,
+        t_start: t0,
+        t_end: t1,
+        recipe: rec,
+        label: sent.replace(/[^a-zA-Z0-9\s-]/g, "").split(/\s+/).slice(0, 4).join(" ").toUpperCase() || ("BEAT " + (i + 1)),
+        note: sent
+      });
+    }
+  }
+
+  function renderBeatSheet() {
+    const tbody = document.getElementById("beatSheetBody");
+    const cnt = document.getElementById("beatSheetCount");
+    if (!tbody) return;
+    if (cnt) cnt.textContent = state.beats.length + " Synced Beats";
+    tbody.innerHTML = state.beats.map(b =>
+      '<tr><td><strong>' + b.index + '</strong></td>' +
+      '<td class="beat-time">' + b.t_start.toFixed(1) + 's – ' + b.t_end.toFixed(1) + 's</td>' +
+      '<td><span class="badge">' + esc(b.recipe) + '</span></td>' +
+      '<td>' + esc(b.note) + '</td></tr>'
+    ).join("");
+  }
+  if (!state.beats || !state.beats.length) rebuildBeats();
+
+  // =========================================================================
+  // TOPBAR TOGGLES: ONLINE/OFFLINE, WHITE/BLACK THEME, SOUND ON/OFF
+  // =========================================================================
+  function setMode(isOnline) {
+    onlineMode = Boolean(isOnline);
+    document.getElementById("btnModeOnline").classList.toggle("active", onlineMode);
+    document.getElementById("btnModeOffline").classList.toggle("active", !onlineMode);
+    document.getElementById("onlineTopicCard").style.display = onlineMode ? "block" : "none";
+    document.getElementById("btnGenScriptApi").style.display = onlineMode ? "inline-flex" : "none";
+    document.getElementById("btnCopyVoBridge").style.display = onlineMode ? "inline-flex" : "none";
+    document.getElementById("modeSubLabel").textContent = onlineMode
+      ? "Online Mode · 4 Simple Steps to Gemini Web Chat"
+      : "Offline Mode · 100% Local Air-Gapped Studio";
+    document.getElementById("stSub1").textContent = onlineMode ? "10 Hot Picks" : "Pick or Type";
+    playPaperWhoosh();
+  }
+
+  function setTheme(isDark) {
+    darkTheme = Boolean(isDark);
+    document.body.classList.toggle("theme-dark", darkTheme);
+    document.getElementById("btnThemeLight").classList.toggle("active", !darkTheme);
+    document.getElementById("btnThemeDark").classList.toggle("active", darkTheme);
+    playTypeClick(0.08);
+  }
+
+  document.getElementById("btnModeOnline").addEventListener("click", () => setMode(true));
+  document.getElementById("btnModeOffline").addEventListener("click", () => setMode(false));
+  document.getElementById("btnThemeLight").addEventListener("click", () => setTheme(false));
+  document.getElementById("btnThemeDark").addEventListener("click", () => setTheme(true));
+  document.getElementById("btnSoundToggle").addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById("btnSoundToggle").textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+    if (soundEnabled) playTypeClick(0.15);
+  });
+
+  // Stepper navigation
+  function gotoStep(id) {
+    document.querySelectorAll(".step-tab").forEach(b => b.classList.toggle("active", b.dataset.step === id));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === id));
+    playPaperWhoosh();
+    if (id === "step3") renderBeatSheet();
+    if (id === "step4") renderFinalStep();
+  }
+  document.getElementById("stepper").addEventListener("click", e => { const b = e.target.closest(".step-tab"); if (b) gotoStep(b.dataset.step); });
+  document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => gotoStep(b.dataset.goto)));
+
+  // =========================================================================
+  // GEMINI API (gemini-3.8-flash + AUTO-DETECT FALLBACK) + CHAT BRIDGE
+  // =========================================================================
+  async function discoverModels(key) {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(key));
+    const data = await res.json();
+    if (!res.ok) throw new Error((data && data.error && data.error.message) || ("HTTP " + res.status));
+    return (data.models || []).filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent") && /gemini/i.test(m.name)).map(m => m.name.replace(/^models\//, ""));
+  }
+
+  async function callGemini(promptText, statusEl) {
+    const key = (apiCfg.key || "").trim();
+    if (!key) throw new Error("No API key entered — click 'Copy Free Gemini Web Chat Prompt' instead!");
+    const tryList = [apiCfg.model || "gemini-3.8-flash", "gemini-3.8-flash", "gemini-3.8-pro"];
+    const tried = new Set();
+    async function runOne(m) {
+      tried.add(m);
+      if (statusEl) statusEl.textContent = "Calling Gemini API (" + m + ")...";
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent?key=" + encodeURIComponent(key), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { const e = new Error((data && data.error && data.error.message) || ("HTTP " + res.status)); e.status = res.status; throw e; }
+      const raw = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text;
+      if (!raw) throw new Error("Empty model response");
+      return { raw, model: m };
+    }
+    let lastErr = null;
+    for (const m of tryList) {
+      if (tried.has(m)) continue;
+      try { return await runOne(m); } catch (e) { lastErr = e; if (!(e.status === 404 || /no longer available|not found|deprecated/i.test(e.message || ""))) break; }
+    }
+    if (lastErr && (lastErr.status === 404 || /no longer available|not found|deprecated/i.test(lastErr.message || ""))) {
+      const live = await discoverModels(key);
+      if (live.length) {
+        const best = live.find(x => /flash/i.test(x) && !/1\.5|2\.0|2\.5/.test(x)) || live[0];
+        apiCfg.model = best; saveKeyCfg();
+        document.getElementById("selModel").innerHTML = live.slice(0, 10).map(x => '<option value="' + esc(x) + '"' + (x === best ? " selected" : "") + '>' + esc(x) + '</option>').join("");
+        return await runOne(best);
+      }
+    }
+    throw lastErr || new Error("API request failed");
+  }
+
+  function extractJson(txt) {
+    const s = String(txt || "").trim();
+    const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const c = fence ? fence[1].trim() : s;
+    try { return JSON.parse(c); } catch (e) {}
+    const a0 = c.indexOf("["), a1 = c.lastIndexOf("]"), o0 = c.indexOf("{"), o1 = c.lastIndexOf("}");
+    if (a0 !== -1 && (o0 === -1 || a0 < o0) && a1 > a0) return JSON.parse(c.slice(a0, a1 + 1));
+    if (o0 !== -1 && o1 > o0) return JSON.parse(c.slice(o0, o1 + 1));
+    throw new Error("No valid JSON found");
+  }
+
+  document.getElementById("btnTestKey").addEventListener("click", async () => {
+    const st = document.getElementById("topicStatus");
+    if (!apiCfg.key.trim()) { st.textContent = "Paste your Gemini API key first (or use Free Gemini Web Chat Prompt)."; return; }
+    st.textContent = "Detecting active models for your key...";
+    try {
+      const live = await discoverModels(apiCfg.key.trim());
+      if (!live.length) throw new Error("No Gemini models found");
+      const best = live.find(x => /3\.8-flash/i.test(x)) || live.find(x => /flash/i.test(x)) || live[0];
+      apiCfg.model = best; saveKeyCfg();
+      document.getElementById("selModel").innerHTML = live.slice(0, 12).map(x => '<option value="' + esc(x) + '"' + (x === best ? " selected" : "") + '>' + esc(x) + '</option>').join("");
+      st.textContent = "Verified! Auto-selected " + best + " (" + live.length + " models available).";
+      showToast("API key ready: " + best);
+    } catch (e) { st.textContent = "Key check failed: " + e.message + " — use 'Copy Free Gemini Web Chat Prompt' instead!"; }
+  });
+
+  document.getElementById("btnGenTopicsApi").addEventListener("click", async () => {
+    const st = document.getElementById("topicStatus");
+    const cat = document.getElementById("selCategory").value;
+    const foc = document.getElementById("inpFocus").value.trim();
+    const prompt = "Return STRICT JSON array of 10 compelling documentary video topics for category='" + cat + "'" + (foc ? " focused on " + foc : "") + ". Keys per object: title, subtitle (2-4 uppercase words), category, surface (map_board|paper_press|scrapbook_dossier|chalk_case_board|digital_coda), premise (1 sentence).";
+    try {
+      const { raw, model } = await callGemini(prompt, st);
+      const arr = extractJson(raw);
+      if (Array.isArray(arr) && arr.length) { topics = arr.slice(0, 10); renderTopics(); st.textContent = "Generated " + topics.length + " live topics via " + model + ". Click any card to select!"; showToast("Loaded 10 live topics!"); }
+    } catch (e) { st.textContent = "API Error: " + e.message + " — click 'Copy Free Gemini Web Chat Prompt' above for instant live topics!"; }
+  });
+
+  document.getElementById("btnCopyTopicsBridge").addEventListener("click", () => {
+    const cat = document.getElementById("selCategory").value;
+    const foc = document.getElementById("inpFocus").value.trim();
+    const dur = Number(state.duration) || 180;
+    const w = Math.round((dur / 60) * 140);
+    const p = "# **PIPELINE POWERED BY AvEsLuTion - Documentary Videos Template**\n\n" +
+      "1) Search the web for the 10 hottest documentary story topics (Category: " + cat + (foc ? ", Focus: " + foc : "") + ") and list them #1 to #10.\n" +
+      "2) Once I reply with my chosen topic number, pack ONE clean JSON code block (`aveslution_vo_pack.json`) with keys: title, subtitle, category, aspect_ratio ('" + state.aspect + "'), duration_seconds (" + dur + "), surface, premise, and voScript (PURE narration ~" + w + " words with ZERO timestamps or beat tags) so I can import it at Step 3.";
+    copyText(p, "Copied Free Gemini Web Chat Prompt! Paste in Gemini Chat.");
+  });
+
+  document.getElementById("btnGenScriptApi").addEventListener("click", async () => {
+    const st = document.getElementById("scriptStatus");
+    const w = Math.round((Number(state.duration) / 60) * 140);
+    const prompt = "Write a clean documentary voiceover script (~" + w + " words, 140 WPM, ZERO timestamps or beat tags) for '" + state.title + "'. Return STRICT JSON object: { subtitle, premise, voScript }.";
+    try {
+      const { raw, model } = await callGemini(prompt, st);
+      const d = extractJson(raw);
+      if (d.subtitle) state.subtitle = d.subtitle;
+      if (d.premise) state.premise = d.premise;
+      if (d.voScript) state.voScript = d.voScript;
+      rebuildBeats(); saveState(); syncUI();
+      st.textContent = "Generated " + countWords(state.voScript) + "-word clean VO script via " + model + "!";
+      showToast("Clean VO script ready!");
+    } catch (e) { st.textContent = "API Error: " + e.message + " — click 'Copy Gemini Chat VO Prompt' instead!"; }
+  });
+
+  document.getElementById("btnCopyVoBridge").addEventListener("click", () => {
+    const w = Math.round((Number(state.duration) / 60) * 140);
+    const p = "# **PIPELINE POWERED BY AvEsLuTion - Documentary Videos Template**\n\nWrite a verified Story & Clean Voiceover Script for '" + state.title + "' (" + state.aspect + ", " + state.duration + "s, ~" + w + " words). Return ONE JSON code block with keys: title, subtitle, aspect_ratio, duration_seconds, surface, premise, voScript (pure narration ONLY, zero timestamps/beat tags) to import at Step 3.";
+    copyText(p, "Copied VO Prompt! Paste in Gemini Chat, then import reply at Step 3.");
+  });
+
+  // Unpack Gemini Chat VO JSON at Step 3
+  function unpackVo(raw) {
+    const txt = String(raw || "").trim(); if (!txt) return;
+    try {
+      const d = extractJson(txt);
+      if (d.title) state.title = d.title;
+      if (d.subtitle) state.subtitle = d.subtitle;
+      if (d.aspect_ratio && FORMATS[d.aspect_ratio]) state.aspect = d.aspect_ratio;
+      if (d.duration_seconds) state.duration = Number(d.duration_seconds) || state.duration;
+      if (d.surface && SURFACES[d.surface]) state.surface = d.surface;
+      if (d.premise) state.premise = d.premise;
+      if (d.voScript) state.voScript = d.voScript;
+      else if (d.voiceover && d.voiceover.clean_script_without_beats) state.voScript = d.voiceover.clean_script_without_beats;
+      rebuildBeats(); saveState(); syncUI();
+      showToast("Unpacked '" + state.title.slice(0, 28) + "' (" + countWords(state.voScript) + "w)!");
+    } catch (e) {
+      state.voScript = txt; rebuildBeats(); saveState(); syncUI();
+      showToast("Imported plain-text VO script (" + countWords(txt) + "w)!");
+    }
+  }
+  document.getElementById("btnApplyPack").addEventListener("click", () => unpackVo(document.getElementById("inpPastePack").value));
+  document.getElementById("btnUploadPack").addEventListener("click", () => document.getElementById("packFileInput").click());
+  document.getElementById("packFileInput").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => { document.getElementById("inpPastePack").value = String(r.result); unpackVo(String(r.result)); }; r.readAsText(f); e.target.value = "";
+  });
+
+  // =========================================================================
+  // STEP 3: AUDIO DROPZONE + LIVE ANIMATIC WITH REAL TYPEWRITER SFX
+  // =========================================================================
+  const drop = document.getElementById("audioDropzone"), aInp = document.getElementById("audioInput");
+  drop.addEventListener("click", () => aInp.click());
+  drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("dragover"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("dragover"));
+  drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("dragover"); if (e.dataTransfer.files[0]) loadAudio(e.dataTransfer.files[0]); });
+  aInp.addEventListener("change", e => { if (e.target.files[0]) loadAudio(e.target.files[0]); e.target.value = ""; });
+
+  function loadAudio(file) {
+    if (file.arrayBuffer) file.arrayBuffer().then(b => { loadedAudioBytes = new Uint8Array(b); renderFinalStep(); }).catch(() => {});
+    const url = URL.createObjectURL(file), pl = document.getElementById("voPlayer");
+    pl.src = url; pl.style.display = "block";
+    pl.onloadedmetadata = () => {
+      if (pl.duration > 1) {
+        state.duration = Number(pl.duration.toFixed(2));
+        state.voFilename = file.name;
+        rebuildBeats(); saveState(); syncUI();
+        document.getElementById("audioDropTitle").textContent = "Synced: " + file.name + " (" + state.duration + "s · " + Math.round(state.duration * 30) + " frames)";
+        document.getElementById("audioDropSub").textContent = "This MP3 will be packed directly inside your 4-file ZIP bundle in Step 4.";
+        showToast("Audio synced to " + state.duration + "s!");
+      }
+    };
+  }
+
+  // =========================================================================
+  // WINDOWS-COMPATIBLE PURE-JS ZIP WRITER (PROPER DOS TIME + ARCHIVE ATTR)
+  // =========================================================================
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; }
+    return t;
+  })();
+  function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+  function getDosDateTime() {
+    const d = new Date();
+    const dosTime = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() >> 1) & 31);
+    const dosDate = (((Math.max(1980, d.getFullYear()) - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+    return { dosTime, dosDate };
+  }
+
+  function buildZipBlob(files) {
+    const enc = new TextEncoder(), localParts = [], centralParts = [];
+    const { dosTime, dosDate } = getDosDateTime();
+    let offset = 0;
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const dataBytes = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data));
+      const crc = crc32(dataBytes);
+      const lh = new Uint8Array(30 + nameBytes.length), lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);        // version needed 2.0
+      lv.setUint16(6, 0x0800, true);    // UTF-8 filename flag
+      lv.setUint16(8, 0, true);         // STORE
+      lv.setUint16(10, dosTime, true);  // real DOS mod time
+      lv.setUint16(12, dosDate, true);  // real DOS mod date
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, dataBytes.length, true);
+      lv.setUint32(22, dataBytes.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, dataBytes);
+
+      const ch = new Uint8Array(46 + nameBytes.length), cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 0x0014, true);    // version made by: MS-DOS / Windows 2.0
+      cv.setUint16(6, 20, true);        // version needed 2.0
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, dataBytes.length, true);
+      cv.setUint32(24, dataBytes.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0x00000020, true); // Windows FILE_ATTRIBUTE_ARCHIVE
+      cv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+      offset += lh.length + dataBytes.length;
+    }
+    const cdSize = centralParts.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+  }
+
+  function buildCues() {
+    const dur = Number(state.duration) || 90;
+    return {
+      duration: dur,
+      whoosh: state.beats.slice(1).map(b => b.t_start),
+      type: state.beats.map(b => [b.t_start, Math.max(8, (b.label || "TAG").length)]),
+      thud: state.beats.filter(b => b.recipe === "STAMP").map(b => Number((b.t_start + 0.3).toFixed(2))),
+      tension: [Number((dur * 0.25).toFixed(1)), Number((dur * 0.72).toFixed(1))]
+    };
+  }
+
+  function buildBrief() {
+    const fmt = FORMATS[state.aspect] || FORMATS["16:9"], surf = SURFACES[state.surface] || SURFACES.map_board;
+    return {
+      template_brand: BRAND,
+      opening_banner: "# **PIPELINE POWERED BY AvEsLuTion - Documentary Videos Template**",
+      schema_version: "5.0.0",
+      voice_generator: VOICE_REPO,
+      project: { title: state.title, subtitle: state.subtitle, category: state.category, aspect_ratio: state.aspect, resolution: fmt.res, fps: 30, duration_seconds: Number(state.duration), premise: state.premise },
+      voiceover: { filename: state.voFilename || "vo.mp3", clean_script_without_beats: state.voScript },
+      evidence_board: { surface: { id: state.surface, name: surf.name, bg_bgr: surf.bgr }, accent_color_hex: "#d0312d", beats: state.beats },
+      audio_cues: buildCues()
+    };
+  }
+
+  function buildSoundBedPy() {
+    return [
+      '# AvEsLuTion - Documentary Videos Template: Zero-Download Sound Bed Synthesizer',
+      'import numpy as np, wave, json, sys',
+      'c = json.load(open(sys.argv[1])); sr = 48000; D = float(c["duration"]); n = int(sr * D); t = np.arange(n) / sr',
+      'rng = np.random.default_rng(3)',
+      'pad = sum(a * np.sin(2 * np.pi * f * t + np.sin(2 * np.pi * 0.07 * t) * 2) for f, a in [(55, 1), (65.4, 0.6), (82.4, 0.5), (110, 0.35)])',
+      'pad *= (0.5 + 0.5 * np.sin(2 * np.pi * t / 23) ** 2) * np.clip(t / 3, 0, 1) * np.clip((D - t) / 2.5, 0, 1)',
+      'for p in c.get("tension", []): pad *= 1 + 0.6 * np.exp(-((t - p) / 5) ** 2)',
+      'x = pad / (np.abs(pad).max() + 1e-9) * 0.16',
+      'def add(s, at, g):',
+      '    i = int(at * sr); e = min(n, i + len(s))',
+      '    if i < e and i >= 0: x[i:e] += g * s[:e - i]',
+      'def whoosh(d=0.6):',
+      '    L = int(d * sr); r = rng.normal(0, 1, L); env = np.sin(np.linspace(0, np.pi, L)) ** 2; y = np.zeros(L); a = 0.0',
+      '    for k in range(L): a += (0.02 + 0.25 * env[k]) * (r[k] - a); y[k] = a',
+      '    return y * env / (np.abs(y).max() + 1e-9)',
+      'tt = np.arange(int(1.2 * sr)) / sr',
+      'thud = np.sin(2 * np.pi * (70 * np.exp(-tt * 6) + 40) * tt) * np.exp(-tt * 7) + 0.3 * rng.normal(0, 1, len(tt)) * np.exp(-tt * 40)',
+      'click = lambda: rng.normal(0, 1, int(0.03 * sr)) * np.exp(-np.arange(int(0.03 * sr)) / sr * 250)',
+      'W = whoosh()',
+      'for a in c.get("whoosh", []): add(W, a, 0.25)',
+      'for s, k in c.get("type", []):',
+      '    for j in range(int(k)): add(click(), s + j / 22.0, 0.14)',
+      'for a in c.get("thud", []): add(thud, a, 0.55)',
+      'w = wave.open(sys.argv[2], "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)',
+      'w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()'
+    ].join("\n");
+  }
+
+  function buildRenderAllPy() {
+    return [
+      '# AvEsLuTion - Documentary Videos Template: 1-Command Self-Contained MP4 Renderer',
+      '# Usage: python3 render_all.py  (requires pillow, numpy, ffmpeg)',
+      'import glob, json, os, subprocess, sys',
+      'from PIL import Image, ImageDraw, ImageFont',
+      'brief_files = glob.glob("aveslution_*_brief.json")',
+      'if not brief_files: sys.exit("No aveslution_*_brief.json found in current directory.")',
+      'brief = json.load(open(brief_files[0], encoding="utf-8"))',
+      'proj = brief["project"]; board = brief["evidence_board"]; beats = board["beats"]',
+      'W, H = [int(v) for v in proj.get("resolution", "1920x1080").split("x")]',
+      'FPS = int(proj.get("fps", 30)); DUR = float(proj.get("duration_seconds", 90.0))',
+      'bgr = board["surface"].get("bg_bgr", [42, 40, 22]); BG_RGB = (bgr[2], bgr[1], bgr[0])',
+      'RED = (208, 49, 45); CREAM = (234, 227, 210)',
+      'def load_font(sz):',
+      '    for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/freefont/FreeMonoBold.ttf", "arial.ttf"]:',
+      '        if os.path.exists(p): return ImageFont.truetype(p, sz)',
+      '    return ImageFont.load_default()',
+      'F_MD, F_SM = load_font(30), load_font(22)',
+      'if os.path.exists("cues.json") and os.path.exists("sound_bed.py"):',
+      '    subprocess.run([sys.executable, "sound_bed.py", "cues.json", "bed.wav"], check=True)',
+      'vo = brief["voiceover"].get("filename", "vo.mp3")',
+      'print(f"Rendering {W}x{H} @ {FPS}fps ({DUR}s) -> silent_board.mp4 ...")',
+      'ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "silent_board.mp4"], stdin=subprocess.PIPE)',
+      'for fi in range(int(DUR * FPS)):',
+      '    t = fi / FPS; beat = beats[0]',
+      '    for b in beats:',
+      '        if b["t_start"] <= t <= b["t_end"]: beat = b; break',
+      '    u = max(0.0, min(1.0, (t - beat["t_start"]) / max(0.5, beat["t_end"] - beat["t_start"])))',
+      '    im = Image.new("RGB", (W, H), BG_RGB); d = ImageDraw.Draw(im)',
+      '    for gx in range(0, W, 120): d.line([(gx, 0), (gx, H)], fill=(min(255, BG_RGB[0]+10), min(255, BG_RGB[1]+10), min(255, BG_RGB[2]+10)), width=1)',
+      '    cx, cy = int(W * 0.34 + u * 28), int(H * 0.48)',
+      '    d.rectangle([cx - 260, cy - 190, cx + 260, cy + 190], fill=CREAM, outline=RED, width=4)',
+      '    d.text((cx - 230, cy - 150), beat["recipe"], font=F_MD, fill=RED)',
+      '    d.text((cx - 230, cy - 90), beat.get("label", "")[:32], font=F_SM, fill=(30, 30, 30))',
+      '    ex = int(cx + 420 * min(1.0, u * 2.0))',
+      '    d.line([(cx, cy - 190), (ex, cy - 120)], fill=RED, width=5)',
+      '    tag = beat.get("label", "")[:36]',
+      '    typed = tag[:max(1, int(len(tag) * min(1.0, u * 2.5)))] + "_"',
+      '    d.rectangle([70, 65, 70 + max(320, len(tag) * 18), 125], fill=(15, 20, 32))',
+      '    d.text((90, 82), typed, font=F_MD, fill=(248, 250, 252))',
+      '    d.rectangle([0, H - 110, W, H], fill=(10, 14, 24))',
+      '    d.text((80, H - 72), beat.get("note", "")[:92], font=F_SM, fill=(245, 247, 250))',
+      '    ff.stdin.write(im.tobytes())',
+      'ff.stdin.close(); ff.wait()',
+      'out_mp4 = "aveslution_final_documentary.mp4"',
+      'if os.path.exists(vo) and os.path.exists("bed.wav"):',
+      '    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "silent_board.mp4", "-i", vo, "-i", "bed.wav", "-filter_complex", "[1:a]aresample=48000,asplit=2[v1][v2];[2:a]aformat=channel_layouts=mono[b];[b][v1]sidechaincompress=threshold=0.05:ratio=6:attack=20:release=300[bd];[bd][v2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_mp4], check=True)',
+      'elif os.path.exists("bed.wav"):',
+      '    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "silent_board.mp4", "-i", "bed.wav", "-c:v", "copy", "-c:a", "aac", "-shortest", out_mp4], check=True)',
+      'else:',
+      '    os.replace("silent_board.mp4", out_mp4)',
+      'print("DONE! Rendered:", out_mp4)'
+    ].join("\n");
+  }
+
+  function buildMasterPrompt() {
+    const fmt = FORMATS[state.aspect] || FORMATS["16:9"];
+    return "Start line 1 with: # **PIPELINE POWERED BY AvEsLuTion - Documentary Videos Template**\n\n" +
+      "I have attached a self-contained AvEsLuTion ZIP bundle containing:\n" +
+      "- Master Brief JSON (`aveslution_" + slugify(state.title) + "_brief.json`)\n" +
+      "- Audio Cues (`cues.json`)\n" +
+      "- Voiceover (`" + (state.voFilename || "vo.mp3") + "`)\n" +
+      "- Runnable Python/FFmpeg scripts (`render_all.py` and `sound_bed.py`)\n\n" +
+      "INSTRUCTIONS:\n" +
+      "1. If you have Python/bash execution (Gemini Task / Code Interpreter), unzip the attached archive and run `python3 render_all.py` (enhancing visuals with archival images per beat) to produce and return the finished 1080p MP4.\n" +
+      "2. If this chat cannot execute FFmpeg, generate cohesive archival documentary visuals for each beat below so I can drop them beside `render_all.py` locally.\n\n" +
+      "Project: " + state.title + " | " + state.aspect + " (" + fmt.res + " @ 30fps) | " + state.duration + "s\n\n```json\n" +
+      JSON.stringify(buildBrief(), null, 2) + "\n```";
+  }
+
+  function renderFinalStep() {
+    const fmt = FORMATS[state.aspect] || FORMATS["16:9"], surf = SURFACES[state.surface] || SURFACES.map_board;
+    const slug = slugify(state.title);
+    document.getElementById("finalHeroTitle").textContent = state.title || "Untitled Documentary";
+    document.getElementById("finalHeroMeta").textContent = state.aspect + " (" + fmt.res + ") · " + state.duration + "s (" + Math.round(state.duration * 30).toLocaleString() + " frames) · " + surf.name;
+    document.getElementById("mBrief").textContent = "aveslution_" + slug + "_brief.json";
+    document.getElementById("mAudioName").textContent = loadedAudioBytes ? (state.voFilename || "vo.mp3") : "vo_script_for_AvEsLution_Voice.txt";
+    document.getElementById("mAudioCard").className = "manifest-item" + (loadedAudioBytes ? " ok" : "");
+    document.getElementById("mAudioBadge").className = loadedAudioBytes ? "badge emerald" : "badge amber";
+    document.getElementById("mAudioBadge").textContent = loadedAudioBytes ? "4 / 4 MP3" : "4 / 4 Script";
+    document.getElementById("mAudioMeta").textContent = loadedAudioBytes ? ("Packed " + (loadedAudioBytes.length / 1048576).toFixed(2) + " MB audio") : "Drop MP3 in Step 3 to bundle audio";
+    const promptTxt = buildMasterPrompt();
+    document.getElementById("codePreview").textContent = promptTxt;
+    document.getElementById("jsonSizeBadge").textContent = Math.max(1, Math.round(new Blob([promptTxt]).size / 1024)) + " KB";
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  document.getElementById("btnDownloadZip").addEventListener("click", () => {
+    const slug = slugify(state.title);
+    const zip = buildZipBlob([
+      { name: "aveslution_" + slug + "_brief.json", data: JSON.stringify(buildBrief(), null, 2) },
+      { name: "cues.json", data: JSON.stringify(buildCues(), null, 2) },
+      { name: "gemini_webchat_prompt.txt", data: buildMasterPrompt() },
+      loadedAudioBytes ? { name: state.voFilename || "vo.mp3", data: loadedAudioBytes } : { name: "vo_script_for_AvEsLution_Voice.txt", data: state.voScript || "" },
+      { name: "render_all.py", data: buildRenderAllPy() },
+      { name: "sound_bed.py", data: buildSoundBedPy() }
+    ]);
+    downloadBlob(zip, "aveslution_" + slug + "_bundle.zip");
+    playPaperWhoosh();
+    showToast("Downloaded self-contained ZIP bundle (with render_all.py + sound_bed.py)!");
+  });
+
+  document.getElementById("btnDownloadJsonOnly").addEventListener("click", () => {
+    downloadBlob(new Blob([JSON.stringify(buildBrief(), null, 2)], { type: "application/json" }), "aveslution_" + slugify(state.title) + "_brief.json");
+    showToast("Downloaded single .json brief!");
+  });
+
+  function copyText(txt, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => fallbackCopy(txt, msg));
+    else fallbackCopy(txt, msg);
+  }
+  function fallbackCopy(txt, msg) {
+    const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); showToast(msg); } catch (e) {} document.body.removeChild(ta);
+  }
+
+  document.getElementById("btnCopyMasterPrompt").addEventListener("click", () => copyText(buildMasterPrompt(), "Copied Master Prompt for Gemini Web Chat!"));
+  document.getElementById("btnCopyCleanVo").addEventListener("click", () => copyText(state.voScript || "", "Copied clean VO script!"));
+  document.getElementById("btnCopyForVoice").addEventListener("click", () => copyText(state.voScript || "", "Copied clean script for AvEsLution_Voice!"));
+
+  // Topic Grid & Form Bindings
+  function renderTopics() {
+    document.getElementById("topicGrid").innerHTML = topics.map((t, i) =>
+      '<button type="button" class="topic-card' + (state.title === t.title ? " selected" : "") + '" data-ti="' + i + '">' +
+        '<div class="topic-top"><span class="topic-num">#' + (i + 1) + '</span><span class="badge">' + esc((t.category || "doc").toUpperCase()) + '</span></div>' +
+        '<div class="topic-title">' + esc(t.title) + '</div>' +
+        '<div class="topic-hook">' + esc(t.premise) + '</div></button>'
+    ).join("");
+  }
+
+  document.getElementById("topicGrid").addEventListener("click", e => {
+    const c = e.target.closest(".topic-card"); if (!c) return;
+    const t = topics[parseInt(c.dataset.ti, 10)]; if (!t) return;
+    state.title = t.title; state.subtitle = t.subtitle || ""; state.category = t.category || "recent_news";
+    state.surface = SURFACES[t.surface] ? t.surface : "map_board"; state.premise = t.premise || "";
+    rebuildBeats(); saveState(); syncUI(); playTypeClick(0.12);
+    showToast("Selected: " + state.title.slice(0, 34));
+  });
+
+  document.getElementById("fmtChips").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; state.aspect = c.dataset.fmt; saveState(); syncUI(); playTypeClick(0.08); });
+  document.getElementById("durChips").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; state.duration = parseFloat(c.dataset.dur); rebuildBeats(); saveState(); syncUI(); playTypeClick(0.08); });
+  document.getElementById("selSurface").addEventListener("change", e => { state.surface = e.target.value; saveState(); syncUI(); });
+  document.getElementById("inpTitle").addEventListener("input", e => { state.title = e.target.value; saveState(); document.getElementById("pickedBadge").textContent = (state.title || "Untitled").slice(0, 22); });
+  document.getElementById("inpSubtitle").addEventListener("input", e => { state.subtitle = e.target.value; saveState(); });
+  document.getElementById("inpVoScript").addEventListener("input", e => { state.voScript = e.target.value; rebuildBeats(); saveState(); updateVoStats(); });
+  document.getElementById("keyGemini").addEventListener("input", e => { apiCfg.key = e.target.value; saveKeyCfg(); });
+  document.getElementById("selModel").addEventListener("change", e => { apiCfg.model = e.target.value; saveKeyCfg(); });
+  document.getElementById("btnToggleKey").addEventListener("click", () => {
+    const inp = document.getElementById("keyGemini"); inp.type = inp.type === "password" ? "text" : "password";
+    document.getElementById("btnToggleKey").textContent = inp.type === "password" ? "Show" : "Hide";
+  });
+
+  function updateVoStats() {
+    const w = countWords(state.voScript), tw = Math.round((Number(state.duration) / 60) * 140);
+    document.getElementById("voCountLabel").textContent = w + " words · Est. " + fmtMMSS((w / 140) * 60) + " (Target: " + tw + " words)";
+    document.getElementById("kpiTargetWords").textContent = tw + " words @ 140 WPM";
+  }
+
+  function syncUI() {
+    document.getElementById("inpTitle").value = state.title || "";
+    document.getElementById("pickedBadge").textContent = (state.title || "Untitled").slice(0, 24);
+    document.getElementById("inpSubtitle").value = state.subtitle || "";
+    document.getElementById("selSurface").value = state.surface || "map_board";
+    document.getElementById("inpVoScript").value = state.voScript || "";
+    document.getElementById("keyGemini").value = apiCfg.key || "";
+    document.getElementById("selModel").value = apiCfg.model || "gemini-3.8-flash";
+    renderBeatSheet();
+    document.querySelectorAll("#fmtChips .chip").forEach(c => c.classList.toggle("active", c.dataset.fmt === state.aspect));
+    document.querySelectorAll("#durChips .chip").forEach(c => c.classList.toggle("active", Math.abs(parseFloat(c.dataset.dur) - Number(state.duration)) < 0.3));
+    renderTopics();
+    updateVoStats();
+    renderFinalStep();
+  }
+
+  syncUI();
+  setMode(true);  // Start Online first
+  setTheme(false); // Elegant White default
+})();
+</script>
+</body>
+</html>
