@@ -9,26 +9,26 @@ import {
   FileUp,
   Loader2,
   Mic,
-  Play,
-  RotateCcw,
   Sparkles,
   Upload,
   Wand2,
 } from 'lucide-react';
-import { BEAT_RECIPES, TTS_STYLES, TTS_VOICES, VOICE_REPO_URL } from '../data/curatedTopics';
-import type { BeatItem, BeatRecipe, DocumentaryProject, TtsVoiceName } from '../types/studio';
+import { TTS_STYLES, TTS_VOICES, VOICE_REPO_URL } from '../data/curatedTopics';
+import type { BeatItem, DocumentaryProject, TtsVoiceName } from '../types/studio';
 import {
   cleanVoScript,
   countWords,
   evaluatePacing,
   lintVoScript,
-  recalculateBeatTimings,
   unpackVoPayload,
 } from '../utils/documentary';
+import { playBeatSfxSequence } from '../utils/sfx';
+import { BeatSheetStudio } from './BeatSheetStudio';
 
 interface Step3VoiceBeatsProps {
   project: DocumentaryProject;
   onlineMode: boolean;
+  soundEnabled: boolean;
   audioUrl: string | null;
   hasAudio: boolean;
   importDrawerOpen: boolean;
@@ -46,6 +46,7 @@ interface Step3VoiceBeatsProps {
 export function Step3VoiceBeats({
   project,
   onlineMode,
+  soundEnabled,
   audioUrl,
   hasAudio,
   importDrawerOpen,
@@ -62,6 +63,7 @@ export function Step3VoiceBeats({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const packInputRef = useRef<HTMLInputElement | null>(null);
+  const lastPlayedBeatIdRef = useRef<string>('');
 
   const [currentTime, setCurrentTime] = useState(0);
   const [dragActive, setDragActive] = useState(false);
@@ -226,9 +228,12 @@ export function Step3VoiceBeats({
     }
   };
 
-  const updateSingleBeat = (beatId: string, patch: Partial<BeatItem>, recalcTiming = false) => {
-    const updated = project.beats.map((b) => (b.id === beatId ? { ...b, ...patch } : b));
-    onUpdateBeats(recalcTiming ? recalculateBeatTimings(updated, project.duration) : updated);
+  const handleJumpToTime = (t: number) => {
+    setCurrentTime(t);
+    if (hasAudio && audioRef.current) {
+      audioRef.current.currentTime = t;
+      void audioRef.current.play().catch(() => {});
+    }
   };
 
   return (
@@ -445,7 +450,20 @@ export function Step3VoiceBeats({
             src={audioUrl}
             controls
             className="mt-3 w-full"
-            onTimeUpdate={(e) => setCurrentTime(Number(e.currentTarget.currentTime.toFixed(2)))}
+            onPlay={() => {
+              lastPlayedBeatIdRef.current = '';
+            }}
+            onTimeUpdate={(e) => {
+              const t = Number(e.currentTarget.currentTime.toFixed(2));
+              setCurrentTime(t);
+              if (!e.currentTarget.paused && soundEnabled) {
+                const hit = project.beats.find((b) => t >= b.t_start && t <= b.t_end);
+                if (hit && hit.id !== lastPlayedBeatIdRef.current) {
+                  lastPlayedBeatIdRef.current = hit.id;
+                  playBeatSfxSequence(true, hit);
+                }
+              }
+            }}
           />
         )}
 
@@ -559,162 +577,16 @@ export function Step3VoiceBeats({
         )}
       </section>
 
-      {/* Interactive Editable Beat & Timing Sheet */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
-              Editable Beat & Timing Sheet ({project.beats.length} Beats)
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Customize visual recipes, on-screen callout tags, pacing weights, and SFX cues. Click play on any row to jump your voiceover audio to that beat.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onResetBeats}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset Auto-Timing
-          </button>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <th className="py-2.5 pr-3">#</th>
-                <th className="py-2.5 pr-3">Window</th>
-                <th className="py-2.5 pr-3">Visual Recipe</th>
-                <th className="py-2.5 pr-3">On-Screen Tag</th>
-                <th className="py-2.5 pr-3">Pacing</th>
-                <th className="py-2.5 pr-3">SFX Cues</th>
-                <th className="py-2.5">Spoken Line</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {project.beats.map((beat) => {
-                const isActiveRow = currentTime >= beat.t_start && currentTime <= beat.t_end;
-                return (
-                  <tr
-                    key={beat.id}
-                    className={
-                      isActiveRow
-                        ? 'bg-blue-50/70 dark:bg-blue-950/25'
-                        : 'hover:bg-slate-50/80 dark:hover:bg-[#131b2c]/60'
-                    }
-                  >
-                    <td className="py-3 pr-3 align-top">
-                      <button
-                        type="button"
-                        aria-label={`Jump audio to beat ${beat.index}`}
-                        onClick={() => {
-                          setCurrentTime(beat.t_start);
-                          if (hasAudio && audioRef.current) {
-                            audioRef.current.currentTime = beat.t_start;
-                            void audioRef.current.play().catch(() => {});
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-1 font-mono font-semibold text-slate-800 hover:border-blue-500 hover:text-blue-600 tabular-nums dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-200"
-                      >
-                        <Play className="h-2.5 w-2.5" aria-hidden="true" />
-                        {beat.index}
-                      </button>
-                    </td>
-
-                    <td className="py-3 pr-3 align-top font-mono font-semibold whitespace-nowrap text-blue-600 tabular-nums dark:text-blue-400">
-                      {beat.t_start.toFixed(1)}s – {beat.t_end.toFixed(1)}s
-                    </td>
-
-                    <td className="py-3 pr-3 align-top">
-                      <select
-                        aria-label={`Visual recipe for beat ${beat.index}`}
-                        value={beat.recipe}
-                        onChange={(e) => {
-                          const nextRec = e.target.value as BeatRecipe;
-                          updateSingleBeat(beat.id, {
-                            recipe: nextRec,
-                            sfxThud: nextRec === 'STAMP' ? true : beat.sfxThud,
-                          });
-                        }}
-                        className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
-                      >
-                        {BEAT_RECIPES.map((rec) => (
-                          <option key={rec.id} value={rec.id}>
-                            {rec.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-
-                    <td className="py-3 pr-3 align-top">
-                      <input
-                        type="text"
-                        aria-label={`On-screen tag for beat ${beat.index}`}
-                        value={beat.label}
-                        onChange={(e) => updateSingleBeat(beat.id, { label: e.target.value })}
-                        className="w-40 rounded-md border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
-                      />
-                    </td>
-
-                    <td className="py-3 pr-3 align-top">
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          aria-label={`Shorten beat ${beat.index}`}
-                          onClick={() => updateSingleBeat(beat.id, { weight: Math.max(2, Math.round(beat.weight * 0.85)) }, true)}
-                          className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-slate-700 hover:border-blue-500 dark:border-slate-700 dark:text-slate-300"
-                        >
-                          −
-                        </button>
-                        <span className="w-10 text-center font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-400">
-                          {(beat.t_end - beat.t_start).toFixed(1)}s
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Extend beat ${beat.index}`}
-                          onClick={() => updateSingleBeat(beat.id, { weight: Math.round(beat.weight * 1.18) + 1 }, true)}
-                          className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-slate-700 hover:border-blue-500 dark:border-slate-700 dark:text-slate-300"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </td>
-
-                    <td className="py-3 pr-3 align-top whitespace-nowrap">
-                      <div className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300">
-                        <label className="inline-flex items-center gap-1">
-                          <input
-                            type="checkbox"
-                            checked={beat.sfxWhoosh}
-                            onChange={(e) => updateSingleBeat(beat.id, { sfxWhoosh: e.target.checked })}
-                            className="accent-blue-600"
-                          />
-                          Whoosh
-                        </label>
-                        <label className="inline-flex items-center gap-1">
-                          <input
-                            type="checkbox"
-                            checked={beat.sfxThud}
-                            onChange={(e) => updateSingleBeat(beat.id, { sfxThud: e.target.checked })}
-                            className="accent-blue-600"
-                          />
-                          Thud
-                        </label>
-                      </div>
-                    </td>
-
-                    <td className="py-3 align-top leading-relaxed text-slate-700 dark:text-slate-300">
-                      {beat.note}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      {/* Upgraded Modular Beat Sheet Studio with Hide/Show, Visual Timeline & Live Typewriter SFX */}
+      <BeatSheetStudio
+        project={project}
+        currentTime={currentTime}
+        hasAudio={hasAudio}
+        soundEnabled={soundEnabled}
+        onJumpToTime={handleJumpToTime}
+        onUpdateBeats={onUpdateBeats}
+        onResetBeats={onResetBeats}
+      />
 
       <div className="flex items-center justify-between pt-2">
         <button

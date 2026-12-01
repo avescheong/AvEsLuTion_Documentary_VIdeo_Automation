@@ -98,6 +98,14 @@ export const BEAT_RECIPES: Array<{ id: BeatRecipe; label: string; hint: string }
   { id: 'TITLE_GLITCH', label: 'Title Glitch', hint: 'Closing title & tagline lockup' },
 ];
 
+export const BEAT_MOTIONS: Array<{ id: import('../types/studio').BeatMotion; label: string }> = [
+  { id: 'zoom_in', label: 'Zoom In' },
+  { id: 'zoom_out', label: 'Zoom Out' },
+  { id: 'pan_left', label: 'Pan Left' },
+  { id: 'pan_right', label: 'Pan Right' },
+  { id: 'static', label: 'Static' },
+];
+
 export const CATEGORY_LABELS: Record<TopicCategory, string> = {
   recent_news: 'Recent News',
   historical: 'Historical',

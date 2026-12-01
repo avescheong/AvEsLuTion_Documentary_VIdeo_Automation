@@ -1,18 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  addCustomBeat,
+  applySmartRecipeVariety,
   buildBundleManifest,
   buildCues,
   buildReadinessChecks,
   buildRenderAllPy,
+  buildSoundBedPy,
   buildTopicsBridgePrompt,
   cleanVoScript,
   countWords,
   createInitialProject,
+  deleteBeat,
+  deriveBeatLabel,
+  duplicateBeat,
   evaluatePacing,
   lintVoScript,
+  mergeBeatWithNext,
+  moveBeat,
   rebuildBeatsFromScript,
   recalculateBeatTimings,
+  splitBeatAt,
   unpackVoPayload,
 } from './documentary';
 
@@ -118,4 +127,64 @@ test('buildTopicsBridgePrompt captures Step 1 format, duration, WPM, surface, ta
   assert.ok(prompt.includes('SILICON TRAIL'));
   assert.ok(prompt.includes('Category: recent_news, Focus: AI chips'));
 });
+
+test('deriveBeatLabel builds concise documentary tags without filler prefixes', () => {
+  const tag1 = deriveBeatLabel('Across Penang, a quiet audit is reshaping public housing.', 1);
+  assert.equal(tag1, 'PENANG QUIET AUDIT');
+  const tag2 = deriveBeatLabel('In late December 1980, security airmen reported lights.', 2);
+  assert.equal(tag2, 'LATE DECEMBER 1980');
+  const tag3 = deriveBeatLabel('Security airmen reported strange lights near the forest in 1980.', 3);
+  assert.equal(tag3, '1980 · SECURITY AIRMEN');
+});
+
+test('split, merge, move, duplicate, add, and delete beats preserve continuous timings', () => {
+  const base = rebuildBeatsFromScript(
+    'Some households have surpassed the income ceiling, while others overstayed their allotted tenancy period. Now the state is enforcing eviction notices.',
+    'Penang Housing',
+    60,
+  );
+  assert.equal(base.length, 2);
+
+  const split = splitBeatAt(base, base[0].id, 60);
+  assert.equal(split.length, 3);
+  assert.equal(split[0].t_start, 0);
+  assert.equal(split[split.length - 1].t_end, 60);
+
+  const moved = moveBeat(split, split[0].id, 1, 60);
+  assert.equal(moved[1].id, split[0].id);
+  assert.equal(moved[0].index, 1);
+  assert.equal(moved[moved.length - 1].t_end, 60);
+
+  const duped = duplicateBeat(moved, moved[0].id, 60);
+  assert.equal(duped.length, 4);
+
+  const merged = mergeBeatWithNext(duped, duped[0].id, 60);
+  assert.equal(merged.length, 3);
+  assert.equal(merged[merged.length - 1].t_end, 60);
+
+  const added = addCustomBeat(merged, 60, merged[0].id);
+  assert.equal(added.length, 4);
+
+  const deleted = deleteBeat(added, added[1].id, 60);
+  assert.equal(deleted.length, 3);
+  assert.equal(deleted[0].t_start, 0);
+  assert.equal(deleted[deleted.length - 1].t_end, 60);
+});
+
+test('applySmartRecipeVariety and buildCues emit typewriter + title_bell audio cues', () => {
+  const proj = createInitialProject();
+  const varied = applySmartRecipeVariety(proj.beats);
+  assert.equal(varied[0].recipe, 'REVEAL_PHOTO');
+  assert.equal(varied[varied.length - 1].recipe, 'TITLE_GLITCH');
+  assert.ok(varied.some((b) => b.recipe === 'YEAR_CARD'));
+
+  const cues = buildCues({ ...proj, beats: varied });
+  assert.ok(cues.type.length > 0);
+  assert.ok(cues.title_bell.length >= 2);
+
+  const soundPy = buildSoundBedPy();
+  assert.ok(soundPy.includes('title_bell'));
+  assert.ok(soundPy.includes('jitter'));
+});
+
 

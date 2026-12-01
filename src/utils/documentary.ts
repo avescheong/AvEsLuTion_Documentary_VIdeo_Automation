@@ -9,6 +9,7 @@ import {
 import type {
   AspectRatio,
   BeatItem,
+  BeatMotion,
   BeatRecipe,
   BundleFileEntry,
   DocumentaryProject,
@@ -208,17 +209,40 @@ export function splitSentences(text: string): string[] {
   return parts.length ? parts : [normalized];
 }
 
+const TAG_STOPWORDS = new Set([
+  'a', 'an', 'the', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to', 'for', 'by', 'with',
+  'from', 'as', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'has', 'have', 'had',
+  'that', 'this', 'these', 'those', 'their', 'its', 'it', 'into', 'across', 'during',
+  'when', 'while', 'now', 'then', 'how', 'why', 'who', 'what', 'where', 'some', 'more',
+  'than', 'over', 'still', 'just', 'very', 'also', 'known', 'locally', 'would', 'could',
+]);
+
 export function deriveBeatLabel(sentence: string, fallbackIndex: number): string {
   const yearMatch = sentence.match(/\b(1[6-9]\d{2}|20[0-3]\d)\b/);
-  const words = sentence
+  const cleanedWords = sentence
     .replace(/[^a-zA-Z0-9\s'-]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
-  const base = words.slice(0, 4).join(' ').toUpperCase();
-  if (yearMatch && !base.includes(yearMatch[1])) {
-    return `${yearMatch[1]} · ${words.slice(0, 3).join(' ').toUpperCase()}`;
+
+  const keywords = cleanedWords.filter((w) => {
+    const low = w.toLowerCase().replace(/^'+|'+$/g, '');
+    return low.length > 2 && !TAG_STOPWORDS.has(low);
+  });
+
+  const chosen = (keywords.length >= 2 ? keywords : cleanedWords)
+    .slice(0, 3)
+    .join(' ')
+    .toUpperCase();
+
+  if (yearMatch && !chosen.includes(yearMatch[1])) {
+    const shortTopic = (keywords.length ? keywords : cleanedWords)
+      .filter((w) => w !== yearMatch[1])
+      .slice(0, 2)
+      .join(' ')
+      .toUpperCase();
+    return shortTopic ? `${yearMatch[1]} · ${shortTopic}` : yearMatch[1];
   }
-  return base || `BEAT ${fallbackIndex}`;
+  return chosen || `BEAT ${fallbackIndex}`;
 }
 
 export function recalculateBeatTimings(beats: BeatItem[], totalDuration: number): BeatItem[] {
@@ -264,6 +288,14 @@ export function rebuildBeatsFromScript(
           ? 'VINTAGE_2D_INSERT'
           : MID_RECIPES[i % MID_RECIPES.length];
     const recipe = prev?.recipe ?? defaultRecipe;
+    const defaultMotion: BeatMotion =
+      recipe === 'TITLE_GLITCH'
+        ? 'static'
+        : i % 3 === 0
+          ? 'zoom_in'
+          : i % 3 === 1
+            ? 'pan_right'
+            : 'zoom_out';
     const syllables = estimateSyllables(sent);
     return {
       id: prev?.id ?? `beat-${i + 1}-${slugify(sent).slice(0, 10)}`,
@@ -271,6 +303,7 @@ export function rebuildBeatsFromScript(
       t_start: 0,
       t_end: 0,
       recipe,
+      motion: prev?.motion ?? defaultMotion,
       label: prev?.label ?? deriveBeatLabel(sent, i + 1),
       note: sent,
       weight: prev?.weight ?? syllables,
@@ -281,6 +314,172 @@ export function rebuildBeatsFromScript(
   });
 
   return recalculateBeatTimings(rawBeats, durationSeconds);
+}
+
+export function splitBeatAt(beats: BeatItem[], beatId: string, totalDuration: number): BeatItem[] {
+  const idx = beats.findIndex((b) => b.id === beatId);
+  if (idx === -1) return beats;
+  const target = beats[idx];
+  const text = target.note.trim();
+  const words = text.split(/\s+/).filter(Boolean);
+
+  let firstPart = text;
+  let secondPart = '';
+  if (words.length >= 4) {
+    // Prefer splitting cleanly near a comma, semicolon, or conjunction around the middle
+    const mid = Math.floor(text.length / 2);
+    const commaCandidates = [
+      ...Array.from(text.matchAll(/[,;—–]\s+/g)),
+      ...Array.from(text.matchAll(/\s+(?:and|while|but|yet|before|after)\s+/gi)),
+    ];
+    let bestIdx = -1;
+    let bestDist = Infinity;
+    for (const m of commaCandidates) {
+      if (m.index !== undefined && m.index > text.length * 0.22 && m.index < text.length * 0.78) {
+        const dist = Math.abs(m.index - mid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = m.index + (m[0].startsWith(',') || m[0].startsWith(';') ? 1 : 0);
+        }
+      }
+    }
+    if (bestIdx > 0) {
+      firstPart = text.slice(0, bestIdx).trim();
+      secondPart = text.slice(bestIdx).replace(/^[,;—–\s]+/, '').trim();
+    } else {
+      const halfWords = Math.ceil(words.length / 2);
+      firstPart = words.slice(0, halfWords).join(' ');
+      secondPart = words.slice(halfWords).join(' ');
+    }
+  } else {
+    secondPart = text;
+  }
+
+  const stamp = Date.now();
+  const firstBeat: BeatItem = {
+    ...target,
+    note: firstPart,
+    weight: Math.max(2, estimateSyllables(firstPart)),
+  };
+  const nextRecipe: BeatRecipe =
+    target.recipe === 'TITLE_GLITCH'
+      ? 'TITLE_GLITCH'
+      : MID_RECIPES[(idx + 1) % MID_RECIPES.length];
+  const secondBeat: BeatItem = {
+    ...target,
+    id: `beat-split-${stamp}-${idx + 2}`,
+    recipe: nextRecipe,
+    label: deriveBeatLabel(secondPart, idx + 2),
+    note: secondPart,
+    weight: Math.max(2, estimateSyllables(secondPart)),
+    sfxWhoosh: true,
+    sfxType: target.sfxType,
+    sfxThud: nextRecipe === 'STAMP',
+  };
+
+  const next = [...beats.slice(0, idx), firstBeat, secondBeat, ...beats.slice(idx + 1)];
+  return recalculateBeatTimings(next, totalDuration);
+}
+
+export function mergeBeatWithNext(beats: BeatItem[], beatId: string, totalDuration: number): BeatItem[] {
+  const idx = beats.findIndex((b) => b.id === beatId);
+  if (idx === -1 || idx >= beats.length - 1) return beats;
+  const current = beats[idx];
+  const following = beats[idx + 1];
+  const mergedNote = `${current.note.trim()} ${following.note.trim()}`.trim();
+  const merged: BeatItem = {
+    ...current,
+    note: mergedNote,
+    weight: Math.max(2, current.weight + following.weight),
+    sfxThud: current.sfxThud || following.sfxThud,
+  };
+  const next = [...beats.slice(0, idx), merged, ...beats.slice(idx + 2)];
+  return recalculateBeatTimings(next, totalDuration);
+}
+
+export function moveBeat(
+  beats: BeatItem[],
+  beatId: string,
+  direction: -1 | 1,
+  totalDuration: number,
+): BeatItem[] {
+  const idx = beats.findIndex((b) => b.id === beatId);
+  const swapIdx = idx + direction;
+  if (idx === -1 || swapIdx < 0 || swapIdx >= beats.length) return beats;
+  const copy = [...beats];
+  [copy[idx], copy[swapIdx]] = [copy[swapIdx], copy[idx]];
+  return recalculateBeatTimings(copy, totalDuration);
+}
+
+export function duplicateBeat(beats: BeatItem[], beatId: string, totalDuration: number): BeatItem[] {
+  const idx = beats.findIndex((b) => b.id === beatId);
+  if (idx === -1) return beats;
+  const src = beats[idx];
+  const dup: BeatItem = {
+    ...src,
+    id: `beat-dup-${Date.now()}-${idx + 2}`,
+    sfxWhoosh: true,
+  };
+  const next = [...beats.slice(0, idx + 1), dup, ...beats.slice(idx + 1)];
+  return recalculateBeatTimings(next, totalDuration);
+}
+
+export function addCustomBeat(beats: BeatItem[], totalDuration: number, afterBeatId?: string): BeatItem[] {
+  const insertAt = afterBeatId ? beats.findIndex((b) => b.id === afterBeatId) + 1 : beats.length;
+  const pos = insertAt > 0 ? insertAt : beats.length;
+  const newBeat: BeatItem = {
+    id: `beat-custom-${Date.now()}`,
+    index: pos + 1,
+    t_start: 0,
+    t_end: 0,
+    recipe: pos === 0 ? 'REVEAL_PHOTO' : 'DOC_FOCUS',
+    motion: 'zoom_in',
+    label: `EVIDENCE BEAT ${pos + 1}`,
+    note: 'Add spoken narration or archival evidence note here.',
+    weight: 10,
+    sfxWhoosh: true,
+    sfxType: true,
+    sfxThud: false,
+  };
+  const next = [...beats.slice(0, pos), newBeat, ...beats.slice(pos)];
+  return recalculateBeatTimings(next, totalDuration);
+}
+
+export function deleteBeat(beats: BeatItem[], beatId: string, totalDuration: number): BeatItem[] {
+  if (beats.length <= 1) return beats;
+  const next = beats.filter((b) => b.id !== beatId);
+  return recalculateBeatTimings(next, totalDuration);
+}
+
+export function applySmartRecipeVariety(beats: BeatItem[]): BeatItem[] {
+  return beats.map((b, i) => {
+    const txt = `${b.label} ${b.note}`;
+    let recipe: BeatRecipe;
+    if (i === beats.length - 1 && beats.length > 1) {
+      recipe = 'TITLE_GLITCH';
+    } else if (i === 0) {
+      recipe = 'REVEAL_PHOTO';
+    } else if (/\b(1[6-9]\d{2}|20[0-3]\d)\b/.test(txt)) {
+      recipe = 'YEAR_CARD';
+    } else if (/\b(audit|evict|ban|classified|verified|enforc|violat|arrest|sanction|secret)\w*\b/i.test(txt)) {
+      recipe = 'STAMP';
+    } else if (/\b(\d+%|percent|million|billion|thousand|ringgit|dollar|ceiling|income|statistic)\b/i.test(txt)) {
+      recipe = 'DOC_FOCUS';
+    } else if (/\b(network|route|corridor|border|link|across|hub|chain|map)\w*\b/i.test(txt)) {
+      recipe = 'CONNECT';
+    } else if (/\b(official|minister|archduke|colonel|director|pilot|tenant|family|families)\w*\b/i.test(txt)) {
+      recipe = 'NAME_TAG';
+    } else {
+      recipe = MID_RECIPES[i % MID_RECIPES.length];
+    }
+    return {
+      ...b,
+      recipe,
+      label: deriveBeatLabel(b.note, i + 1),
+      sfxType: true,
+      sfxThud: recipe === 'STAMP',
+    };
+  });
 }
 
 export function createInitialProject(): DocumentaryProject {
@@ -443,6 +642,9 @@ export function buildCues(project: DocumentaryProject) {
     type: project.beats
       .filter((b) => b.sfxType)
       .map((b) => [b.t_start, Math.max(8, (b.label || 'TAG').length)]),
+    title_bell: project.beats
+      .filter((b) => b.sfxType && (b.recipe === 'TITLE_GLITCH' || b.recipe === 'YEAR_CARD' || b.index === 1))
+      .map((b) => Number((b.t_start + Math.min(1.2, Math.max(8, (b.label || 'TAG').length) / 22)).toFixed(2))),
     thud: project.beats
       .filter((b) => b.sfxThud)
       .map((b) => Number((b.t_start + 0.25).toFixed(2))),
@@ -456,7 +658,7 @@ export function buildBrief(project: DocumentaryProject) {
   return {
     template_brand: BRAND_NAME,
     opening_banner: `# **PIPELINE POWERED BY ${BRAND_NAME}**`,
-    schema_version: '6.0.0',
+    schema_version: '6.1.0',
     voice_generator: VOICE_REPO_URL,
     project: {
       title: project.title,
@@ -487,6 +689,7 @@ export function buildBrief(project: DocumentaryProject) {
         t_start: b.t_start,
         t_end: b.t_end,
         recipe: b.recipe,
+        motion: b.motion || 'zoom_in',
         label: b.label,
         note: b.note,
         sfx: {
@@ -538,14 +741,19 @@ export function buildSoundBedPy(): string {
     '',
     'tt = np.arange(int(1.1 * sr)) / sr',
     'thud = np.sin(2 * np.pi * (72 * np.exp(-tt * 6) + 38) * tt) * np.exp(-tt * 7) + 0.3 * rng.normal(0, 1, len(tt)) * np.exp(-tt * 42)',
-    'click = lambda: rng.normal(0, 1, int(0.03 * sr)) * np.exp(-np.arange(int(0.03 * sr)) / sr * 250)',
+    'bt = np.arange(int(0.45 * sr)) / sr',
+    'bell = (np.sin(2 * np.pi * 2480 * bt) * np.exp(-bt * 9.5) + 0.35 * np.sin(2 * np.pi * 4970 * bt) * np.exp(-bt * 16.0)) * 0.45',
+    'click = lambda: rng.normal(0, 1, int(0.032 * sr)) * np.exp(-np.arange(int(0.032 * sr)) / sr * 240)',
     '',
     'W = whoosh()',
     'for a in c.get("whoosh", []):',
     '    add(W, a, 0.24)',
     'for s, k in c.get("type", []):',
     '    for j in range(int(k)):',
-    '        add(click(), float(s) + j / 22.0, 0.13)',
+    '        jitter = float(rng.uniform(-0.008, 0.012))',
+    '        add(click(), max(0.0, float(s) + j / 21.0 + jitter), 0.15)',
+    'for b_at in c.get("title_bell", []):',
+    '    add(bell, b_at, 0.18)',
     'for a in c.get("thud", []):',
     '    add(thud, a, 0.52)',
     '',

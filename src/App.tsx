@@ -21,7 +21,7 @@ import {
   recalculateBeatTimings,
   slugify,
 } from './utils/documentary';
-import { playPaperWhoosh, playTypeClick } from './utils/sfx';
+import { playPaperWhoosh, playTypeClick, playTypewriterBurst } from './utils/sfx';
 import { buildZipBlob } from './utils/zip';
 
 const PROJECTS_STORAGE_KEY = 'aveslution_studio_v6_projects';
@@ -211,7 +211,7 @@ export default function App() {
         },
         true,
       );
-      playTypeClick(soundEnabled, 0.1);
+      playTypewriterBurst(soundEnabled, Math.min(12, topic.title.length), { withBell: true });
       showToast(`Selected: ${topic.title.slice(0, 40)}`);
     },
     [activeProject.scriptManuallyEdited, activeProject.voScript, soundEnabled, showToast, updateActiveProject],
@@ -390,6 +390,7 @@ export default function App() {
           <Step3VoiceBeats
             project={activeProject}
             onlineMode={onlineMode}
+            soundEnabled={soundEnabled}
             audioUrl={activeAudio?.url ?? null}
             hasAudio={Boolean(loadedAudioBytes)}
             importDrawerOpen={importDrawerOpen}
@@ -422,6 +423,9 @@ export default function App() {
             onUnpackVo={(patch, msg) => {
               const hasImportedBeats = Boolean(patch.beats && patch.beats.length > 0);
               updateActiveProject(patch, !hasImportedBeats);
+              if (patch.title) {
+                playTypewriterBurst(soundEnabled, Math.min(12, patch.title.length), { withBell: true });
+              }
               showToast(msg);
             }}
             onCopyText={handleCopyText}

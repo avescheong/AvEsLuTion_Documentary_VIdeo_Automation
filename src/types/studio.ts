@@ -24,6 +24,8 @@ export type BeatRecipe =
 
 export type StepId = 'step1' | 'step2' | 'step3';
 
+export type BeatMotion = 'zoom_in' | 'zoom_out' | 'pan_left' | 'pan_right' | 'static';
+
 export type TtsVoiceName = 'Charon' | 'Kore' | 'Fenrir' | 'Puck' | 'Zephyr';
 
 export interface BeatItem {
@@ -32,6 +34,7 @@ export interface BeatItem {
   t_start: number;
   t_end: number;
   recipe: BeatRecipe;
+  motion?: BeatMotion;
   label: string;
   note: string;
   weight: number;
