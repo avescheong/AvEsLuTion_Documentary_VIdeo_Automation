@@ -1,6 +1,7 @@
 node_modules/
 build/
 dist/
+dist-pages/
 release/
 coverage/
 .DS_Store

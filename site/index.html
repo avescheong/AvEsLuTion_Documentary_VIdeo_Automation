@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AvEsLuTion Documentary Studio — Turn Investigations Into Cinema-Grade Documentaries</title>
+    <meta
+      name="description"
+      content="Create 16:9, 9:16, and 1:1 investigative documentary videos directly in your browser with a 5000x4100 continuous camera world, Vintage 2D Silent-Film cutaways, autonomous 6-topic AI packs, and a 14-file self-contained MP4 render bundle."
+    />
+    <meta property="og:title" content="AvEsLuTion Documentary Studio" />
+    <meta
+      property="og:description"
+      content="Guided 4-step documentary production studio with live in-page workspace, Master Cinema skill packs, live evidence-board animatics, and 100% offline Windows execution."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%230f172a'/%3E%3Cpath d='M7 19.5L13.4 7.5C13.7 6.95 14.48 6.98 14.74 7.55L18.1 14.9C16.2 14.15 13.7 14.35 11.4 15.8L9.5 19.5H7Z' fill='%23ffffff'/%3E%3Cpath d='M12.9 18.6C14.7 16.9 17.5 16.4 21 17.6L19.4 20.5C17.1 19.6 15.0 19.6 12.9 20.5V18.6Z' fill='%2360a5fa'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand-link" aria-label="AvEsLuTion Documentary Studio Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+              <rect width="28" height="28" rx="7" fill="#0f172a" />
+              <path
+                d="M7 19.5L13.4 7.5C13.7 6.95 14.48 6.98 14.74 7.55L18.1 14.9C16.2 14.15 13.7 14.35 11.4 15.8L9.5 19.5H7Z"
+                fill="#ffffff"
+              />
+              <path
+                d="M12.9 18.6C14.7 16.9 17.5 16.4 21 17.6L19.4 20.5C17.1 19.6 15.0 19.6 12.9 20.5V18.6Z"
+                fill="#60a5fa"
+              />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">AvEsLuTion</span>
+            <span class="brand-badge">STUDIO</span>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary sections">
+          <a href="#live-studio">Try Live</a>
+          <a href="#pipeline">Pipeline</a>
+          <a href="#themes">Themes</a>
+          <a href="#modes">Basic vs Pro</a>
+          <a href="#bundle">14-File ZIP</a>
+          <a href="https://avescheong.github.io/GitHub_Aves_Cheong/" target="_blank" rel="noopener noreferrer">
+            More Projects ↗
+          </a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="theme-toggle-group" role="group" aria-label="Page color theme">
+            <button type="button" class="theme-toggle-btn" data-set-theme="light" aria-pressed="true" title="White / Light theme">
+              <span aria-hidden="true">☀</span><span class="hide-xs"> Light</span>
+            </button>
+            <button type="button" class="theme-toggle-btn" data-set-theme="dark" aria-pressed="false" title="Dark theme">
+              <span aria-hidden="true">☾</span><span class="hide-xs"> Dark</span>
+            </button>
+          </div>
+
+          <a
+            href="https://github.com/avescheong/AvEsLuTion_Documentary_VIdeo_Automation"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-ghost"
+          >
+            GitHub ↗
+          </a>
+
+          <a href="./studio/" class="btn btn-primary" data-testid="nav-launch-studio">
+            <span class="hide-xs">Open </span>Studio →
+          </a>
+
+          <button
+            type="button"
+            class="menu-toggle"
+            id="btnMobileMenu"
+            aria-expanded="false"
+            aria-controls="mobileDrawer"
+            aria-label="Toggle navigation menu"
+          >
+            ☰
+          </button>
+        </div>
+      </div>
+
+      <div id="mobileDrawer" class="mobile-drawer">
+        <a href="#live-studio">Try Live Studio In Page</a>
+        <a href="#pipeline">4-Step Pipeline</a>
+        <a href="#themes">5 Evidence-Board Themes</a>
+        <a href="#modes">Basic Autopilot vs Pro Director</a>
+        <a href="#bundle">14-File Master Cinema Bundle</a>
+        <a href="#run-anywhere">Run Anywhere (Web &amp; Offline)</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://avescheong.github.io/GitHub_Aves_Cheong/" target="_blank" rel="noopener noreferrer">
+          More Projects by Aves Cheong ↗
+        </a>
+        <a href="https://github.com/avescheong/AvEsLuTion_Documentary_VIdeo_Automation" target="_blank" rel="noopener noreferrer">
+          GitHub Repository ↗
+        </a>
+        <a href="./studio/" class="btn btn-primary" style="margin-top: 6px;">Open Fullscreen Web Studio →</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- HERO SECTION -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-grid">
+            <div>
+              <span class="eyebrow-pill">
+                <span class="eyebrow-dot" aria-hidden="true"></span>
+                Master Cinema v6.3 · Run Directly in Browser or Offline
+              </span>
+
+              <h1 class="hero-title">
+                Turn Investigations Into
+                <span class="accent-gradient">Cinema-Grade Evidence Boards.</span>
+              </h1>
+
+              <p class="hero-sub">
+                From niche topic discovery and clean narration scripts to a synchronized <strong>5000×4100</strong> camera world,
+                <strong>12fps Vintage 2D Silent-Film inserts</strong>, and a complete <strong>14-file MP4 render bundle</strong> — run it live right on this page or download the 100% offline Windows package.
+              </p>
+
+              <div class="hero-cta-row">
+                <a href="#live-studio" class="btn btn-primary btn-lg" data-testid="hero-try-live">
+                  Run Studio On This Page ↓
+                </a>
+                <a href="./studio/" class="btn btn-secondary btn-lg" data-testid="hero-launch-studio">
+                  Fullscreen Studio ↗
+                </a>
+                <a href="#run-anywhere" class="btn btn-ghost" style="padding: 12px 16px; border-radius: 13px;">
+                  Windows Offline
+                </a>
+              </div>
+
+              <p class="hero-voice-note">
+                Pairs 1-click with
+                <a href="https://avescheong.github.io/AvEsLution_Voice/" target="_blank" rel="noopener noreferrer">
+                  AvEsLution_Voice ↗
+                </a>
+                · Explore
+                <a href="https://avescheong.github.io/GitHub_Aves_Cheong/" target="_blank" rel="noopener noreferrer">
+                  All Projects by Aves Cheong ↗
+                </a>
+              </p>
+            </div>
+
+            <!-- Interactive Live Hero Monitor -->
+            <div class="monitor-shell" aria-label="Interactive evidence-board stage preview">
+              <div class="monitor-topbar">
+                <div class="monitor-title-row">
+                  <span class="brand-badge badge-master-cinema">
+                    MASTER CINEMA
+                  </span>
+                  <span>Live Interactive Stage Monitor</span>
+                </div>
+
+                <div class="surface-pills" role="group" aria-label="Switch monitor board theme">
+                  <button type="button" class="surface-dot-btn" data-hero-surface="map_board" aria-pressed="true" title="Map Board" style="background: #102a3b;"></button>
+                  <button type="button" class="surface-dot-btn" data-hero-surface="paper_press" aria-pressed="false" title="Paper Press" style="background: #e6dfd0;"></button>
+                  <button type="button" class="surface-dot-btn" data-hero-surface="scrapbook_dossier" aria-pressed="false" title="Scrapbook Dossier" style="background: #4b3423;"></button>
+                  <button type="button" class="surface-dot-btn" data-hero-surface="chalk_case_board" aria-pressed="false" title="Chalk Case Board" style="background: #17352c;"></button>
+                  <button type="button" class="surface-dot-btn" data-hero-surface="digital_coda" aria-pressed="false" title="Digital Coda" style="background: #0b1630;"></button>
+                </div>
+              </div>
+
+              <div id="heroStage" class="stage-screen" data-surface="map_board">
+                <div class="stage-grid-overlay"></div>
+                <svg class="stage-string-svg" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M 40 70 Q 210 140 330 165 T 595 85" fill="none" stroke="#e11d48" stroke-width="2" opacity="0.72" />
+                  <circle cx="545" cy="72" r="34" fill="none" stroke="#60a5fa" stroke-width="1" opacity="0.35" />
+                </svg>
+                <div class="stage-vignette"></div>
+
+                <div class="stage-hud-top">
+                  <span id="heroTagChip" class="hud-tag">SUMMER 1511 EIGHTEEN</span>
+                  <span id="heroBeatCount" class="hud-tag">BEAT #1/4 · MAP BOARD</span>
+                </div>
+
+                <div class="stage-card-wrap">
+                  <article class="evidence-card">
+                    <span class="evidence-pin" aria-hidden="true"></span>
+                    <div class="evidence-visual">
+                      <div class="evidence-visual-code">
+                        <span id="heroExhibitLabel">EXHIBIT 01</span>
+                        <span style="color: #fb7185;">● ARCHIVE</span>
+                      </div>
+                      <svg class="evidence-chart" viewBox="0 0 120 56" aria-hidden="true">
+                        <polyline
+                          points="8,42 32,26 56,34 82,14 112,24"
+                          fill="none"
+                          stroke="#e11d48"
+                          stroke-width="2.5"
+                          stroke-linecap="round"
+                        />
+                        <circle cx="82" cy="14" r="3.5" fill="#e11d48" />
+                      </svg>
+                      <div class="mono" style="font-size: 8.5px; opacity: 0.72;">5000×4100 WORLD CAM</div>
+                    </div>
+
+                    <div class="evidence-copy">
+                      <div>
+                        <div id="heroRecipe" class="evidence-recipe">REVEAL PHOTO</div>
+                        <h2 id="heroCardTitle" class="evidence-headline">EIGHTEEN WARSHIPS OFF MALACCA</h2>
+                        <p id="heroCardDesc" class="evidence-sub">1511: The Fall of Malacca &amp; The Spice Trade Chokepoint</p>
+                      </div>
+                      <div id="heroTimeSpan" class="evidence-meta">0.0s – 19.7s · ZOOM IN</div>
+                    </div>
+                  </article>
+                </div>
+
+                <div class="stage-caption-bar">
+                  <div id="heroSubtitle">In the summer of 1511, eighteen Portuguese warships anchored off the river mouth of Malacca.</div>
+                  <div class="stage-progress-track">
+                    <div id="heroProgress" class="stage-progress-fill"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="monitor-controls">
+                <button type="button" id="btnHeroPlay" class="btn btn-primary" style="padding: 8px 14px; font-size: 0.8rem;">
+                  ⏸ Pause Reel
+                </button>
+
+                <div class="beat-strip" role="group" aria-label="Select preview beat">
+                  <button type="button" class="beat-pill" data-beat-index="0" aria-pressed="true">
+                    <div class="beat-pill-top"><span>#1</span><span>19.7s</span></div>
+                    <div class="beat-pill-tag">PHOTO</div>
+                  </button>
+                  <button type="button" class="beat-pill" data-beat-index="1" aria-pressed="false">
+                    <div class="beat-pill-top"><span>#2</span><span>16.9s</span></div>
+                    <div class="beat-pill-tag">YEAR</div>
+                  </button>
+                  <button type="button" class="beat-pill" data-beat-index="2" aria-pressed="false" data-vintage="true">
+                    <div class="beat-pill-top"><span>#3</span><span>23.0s</span></div>
+                    <div class="beat-pill-tag">2D FILM</div>
+                  </button>
+                  <button type="button" class="beat-pill" data-beat-index="3" aria-pressed="false">
+                    <div class="beat-pill-top"><span>#4</span><span>15.9s</span></div>
+                    <div class="beat-pill-tag">TITLE</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="spec-strip">
+            <div class="spec-item">
+              <div class="spec-value">5000×4100</div>
+              <div class="spec-label">Continuous Camera World</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-value">12fps Sepia 2D</div>
+              <div class="spec-label">Vintage Silent-Film Cutaway</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-value">14-File Bundle</div>
+              <div class="spec-label">Original Skill Pack ZIP</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-value">-14 / -16 LUFS</div>
+              <div class="spec-label">Sidechain Drone &amp; SFX Mix</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-value">Run Live Now</div>
+              <div class="spec-label">Browser + Windows Offline</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE EMBEDDED STUDIO WORKSPACE -->
+      <section id="live-studio" class="section">
+        <div class="container">
+          <div class="studio-embed-header">
+            <div>
+              <div class="section-kicker">Interactive Live Application</div>
+              <h2 class="section-title" style="margin-bottom: 6px;">Use AvEsLuTion Documentary Studio Directly Right Here</h2>
+              <p class="section-lead">
+                Create a complete 4-step documentary project, preview animatics, pin images, and download your 14-file ZIP bundle without leaving this page.
+              </p>
+            </div>
+            <a href="./studio/" class="btn btn-primary" data-testid="embed-open-fullscreen">
+              Open Fullscreen Studio ↗
+            </a>
+          </div>
+
+          <div class="studio-embed-shell">
+            <div class="studio-embed-bar">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="studio-window-dots" aria-hidden="true">
+                  <span class="window-dot" style="background:#ef4444;"></span>
+                  <span class="window-dot" style="background:#f59e0b;"></span>
+                  <span class="window-dot" style="background:#10b981;"></span>
+                </span>
+                <span class="studio-address-pill">/studio/ · Live Client-Side Workspace</span>
+              </div>
+
+              <div class="studio-embed-actions">
+                <button type="button" id="btnStudioReload" class="btn btn-ghost">↻ Reload Studio</button>
+                <button type="button" id="btnStudioExpand" class="btn btn-ghost" aria-pressed="false">↕ Tall View</button>
+                <a href="./studio/" class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.8rem;">Fullscreen ↗</a>
+              </div>
+            </div>
+
+            <iframe
+              id="studioIframe"
+              class="studio-iframe"
+              src="./studio/"
+              title="AvEsLuTion Documentary Studio Live Application"
+              loading="eager"
+              allow="clipboard-write"
+            ></iframe>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4-STEP PIPELINE -->
+      <section id="pipeline" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">Workflow Architecture</div>
+            <h2 class="section-title">Four Steps From Blank Page to Broadcast ZIP</h2>
+            <p class="section-lead">
+              Built so beginners ship high-retention Master Cinema documentaries in 4 clicks, while power editors control FPS, CRF bitrate, loudness, and every beat cue.
+            </p>
+          </div>
+
+          <div class="pipeline-grid">
+            <article class="card">
+              <span class="step-badge">STEP 01 · FORMAT</span>
+              <h3>Format &amp; Pro Grading</h3>
+              <p>Pick YouTube 16:9, Shorts 9:16, or Square 1:1 with one-click presets, visual board surfaces, and optional 24/30/60fps Pro render controls.</p>
+              <div class="card-tags">
+                <span class="mini-tag">16:9 · 9:16 · 1:1</span>
+                <span class="mini-tag">CRF 18–28</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <span class="step-badge">STEP 02 · TOPIC &amp; AI</span>
+              <h3>Autonomous 6-Topic AI Pack</h3>
+              <p>Browse 14 curated investigations or copy the calibrated bridge prompt into any AI chat to import 6 freshly researched topics + clean spoken scripts at once.</p>
+              <div class="card-tags">
+                <span class="mini-tag">6-Topic JSON</span>
+                <span class="mini-tag">Zero Stage Cues</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <span class="step-badge">STEP 03 · VOICE &amp; STAGE</span>
+              <h3>Voiceover &amp; Theater Stage</h3>
+              <p>Copy your verified script into AvEsLution_Voice, drop back your MP3/WAV, pin custom beat images, and scrub every beat inside the Fullscreen Cinema Theater.</p>
+              <div class="card-tags">
+                <span class="mini-tag">Filmstrip Scrub</span>
+                <span class="mini-tag">Auto Director</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <span class="step-badge">STEP 04 · EXPORT</span>
+              <h3>1-Click Master Cinema ZIP</h3>
+              <p>Check your live Production Readiness Ring, then download the complete 14-file skill pack + copy the ready-to-paste Gemini Task prompt in a single click.</p>
+              <div class="card-tags">
+                <span class="mini-tag">14 Skill Files</span>
+                <span class="mini-tag">FFmpeg Ready</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 EVIDENCE BOARD THEMES -->
+      <section id="themes" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">Visual World Engine</div>
+            <h2 class="section-title">Five Evidence-Board Aesthetics, Applied End-to-End</h2>
+            <p class="section-lead">
+              Every surface updates your live web monitor, canvas typography, string accent hues, and Python <code class="mono">board_engine.py</code> export palette simultaneously.
+            </p>
+          </div>
+
+          <div class="theme-showcase">
+            <div class="theme-list" role="group" aria-label="Select documentary board theme">
+              <button type="button" class="theme-btn" data-gallery-surface="map_board" aria-pressed="true">
+                <div>
+                  <div class="theme-btn-title">Map Board</div>
+                  <div class="theme-btn-sub">Ocean navy cartography · Geopolitics &amp; maritime trade routes</div>
+                </div>
+                <span class="theme-swatches"><span class="swatch" style="background:#0f2837"></span><span class="swatch" style="background:#eee8da"></span><span class="swatch" style="background:#d0312d"></span></span>
+              </button>
+
+              <button type="button" class="theme-btn" data-gallery-surface="paper_press" aria-pressed="false">
+                <div>
+                  <div class="theme-btn-title">Paper Press</div>
+                  <div class="theme-btn-sub">Newsprint broadsheet grid · Finance, journalism &amp; public policy</div>
+                </div>
+                <span class="theme-swatches"><span class="swatch" style="background:#e9e2d0"></span><span class="swatch" style="background:#ffffff"></span><span class="swatch" style="background:#b91c1c"></span></span>
+              </button>
+
+              <button type="button" class="theme-btn" data-gallery-surface="scrapbook_dossier" aria-pressed="false">
+                <div>
+                  <div class="theme-btn-title">Scrapbook Dossier</div>
+                  <div class="theme-btn-sub">Warm corkboard yarn · Biographies, espionage &amp; deep mysteries</div>
+                </div>
+                <span class="theme-swatches"><span class="swatch" style="background:#3a291c"></span><span class="swatch" style="background:#efe6d1"></span><span class="swatch" style="background:#dc2626"></span></span>
+              </button>
+
+              <button type="button" class="theme-btn" data-gallery-surface="chalk_case_board" aria-pressed="false">
+                <div>
+                  <div class="theme-btn-title">Chalk Case Board</div>
+                  <div class="theme-btn-sub">Precinct slate green · Cold cases, forensics &amp; true probes</div>
+                </div>
+                <span class="theme-swatches"><span class="swatch" style="background:#132b24"></span><span class="swatch" style="background:#edf2ea"></span><span class="swatch" style="background:#f59e0b"></span></span>
+              </button>
+
+              <button type="button" class="theme-btn" data-gallery-surface="digital_coda" aria-pressed="false">
+                <div>
+                  <div class="theme-btn-title">Digital Coda</div>
+                  <div class="theme-btn-sub">Obsidian cyber HUD · AI labs, data trails &amp; aerospace probes</div>
+                </div>
+                <span class="theme-swatches"><span class="swatch" style="background:#081020"></span><span class="swatch" style="background:#0f172a"></span><span class="swatch" style="background:#22d3ee"></span></span>
+              </button>
+            </div>
+
+            <div class="theme-detail-card">
+              <div id="themePreviewPlate" class="theme-preview-plate" style="background: radial-gradient(circle at top right, #123447, #0b1c29);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span id="themePlatePattern" class="hud-tag">CARTOGRAPHY ENGINE</span>
+                  <span id="themePlateBadge" class="hud-tag">SURFACE · #0F2837</span>
+                </div>
+
+                <div id="themePlateSample" class="theme-plate-sample" style="border-left-color: #d0312d;">
+                  <div id="themePlateKicker" class="mono" style="font-size: 10px; font-weight: 700; color: #d0312d;">EVIDENCE ANCHOR · ACTIVE THEME</div>
+                  <div id="themePlateTitle" style="font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; margin-top: 4px;">
+                    Map Board — Cartography &amp; Route Strings
+                  </div>
+                  <div id="themePlateDesc" style="font-size: 0.84rem; opacity: 0.85; margin-top: 4px;">
+                    Ideal for geopolitical chokepoints, historical empires, maritime blockades, and multi-region supply chains.
+                  </div>
+                </div>
+              </div>
+
+              <div class="theme-meta-grid">
+                <div class="theme-meta-box">
+                  <div class="mono" style="font-size: 10px; color: var(--text-muted);">PRIMARY GENRES</div>
+                  <div id="themeMetaGenre" class="theme-meta-val">History &amp; Geopolitics</div>
+                </div>
+                <div class="theme-meta-box">
+                  <div class="mono" style="font-size: 10px; color: var(--text-muted);">DEFAULT ACCENT</div>
+                  <div id="themeMetaAccent" class="mono theme-meta-val" style="color: #dc2626;">#D0312D Signal Red</div>
+                </div>
+                <div class="theme-meta-box">
+                  <div class="mono" style="font-size: 10px; color: var(--text-muted);">VINTAGE CUTAWAY</div>
+                  <div class="theme-meta-val" style="color: var(--emerald);">12fps Sepia Supported</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BASIC VS ADVANCED MODES -->
+      <section id="modes" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">Dual Workflow Experience</div>
+            <h2 class="section-title">Zero Clutter in Basic Mode. Full Pro Mastering in Advanced.</h2>
+            <p class="section-lead">
+              Basic mode locks onto the <strong>14-file Master Cinema</strong> engine automatically so nothing can stall your workflow. Flip to Advanced anytime for granular engineering control.
+            </p>
+          </div>
+
+          <div class="mode-tabs" role="tablist" aria-label="Compare Studio modes">
+            <button type="button" class="mode-tab" role="tab" aria-selected="true" data-mode-tab="basic">
+              ⚡ Basic Autopilot (Locked 14-File Master Cinema)
+            </button>
+            <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode-tab="advanced">
+              🎛 Advanced Director Suite
+            </button>
+          </div>
+
+          <div class="modes-grid">
+            <article id="cardModeBasic" class="mode-panel active-highlight">
+              <span class="step-badge">BASIC AUTOPILOT</span>
+              <h3 class="mode-panel-title">Built for Speed &amp; Clean Launches</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem;">
+                Few easy buttons. Enforces Master Cinema automatically so saved drafts never get stuck on Quick Board.
+              </p>
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span>3 one-click Format Presets (YouTube Doc, Viral Shorts, Deep Essay)</span></li>
+                <li><span class="check-icon">✓</span><span>Visual 5-theme Board Look picker with instant stage preview</span></li>
+                <li><span class="check-icon">✓</span><span>Guided 3-step AI Pack import + one-click clipboard script copy</span></li>
+                <li><span class="check-icon">✓</span><span>Autonomous Gemini Beat Direction &amp; seamless audio dropzone</span></li>
+                <li><span class="check-icon">✓</span><span>One-click <strong>Download ZIP &amp; Copy Gemini Prompt</strong> launcher</span></li>
+              </ul>
+            </article>
+
+            <article id="cardModeAdvanced" class="mode-panel">
+              <span class="step-badge" style="background: var(--pill-bg); color: var(--pill-text); border-color: var(--pill-border);">PRO DIRECTOR</span>
+              <h3 class="mode-panel-title">Full Control Over Render &amp; Audio Specs</h3>
+              <p style="color: var(--text-muted); font-size: 0.9rem;">
+                Tune every technical parameter — all changes propagate straight into <code class="mono">brief.json</code>, <code class="mono">cues.json</code>, and prompts.
+              </p>
+              <ul class="check-list">
+                <li><span class="check-icon">✓</span><span>Frame Rate (24 / 30 / 60 fps), CRF (18 / 24 / 28) &amp; Motion Intensity</span></li>
+                <li><span class="check-icon">✓</span><span>Card Tilt Angle (0° / ±4° / ±8°), Film Grain &amp; Lens Vignette levels</span></li>
+                <li><span class="check-icon">✓</span><span>Custom Accent Color override &amp; Procedural Sound Bed mood selection</span></li>
+                <li><span class="check-icon">✓</span><span>Broadcast Loudness Target (-14 LUFS YouTube vs -16 LUFS Broadcast)</span></li>
+                <li><span class="check-icon">✓</span><span>Visual Script Pacing Meter, Gemini TTS voices &amp; Editable Beat Sheet</span></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 14-FILE MASTER CINEMA BUNDLE EXPLORER -->
+      <section id="bundle" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">Self-Contained Output</div>
+            <h2 class="section-title">Inspect All 14 Files Packed Inside Every Master Cinema ZIP</h2>
+            <p class="section-lead">
+              Every download includes your project timeline, procedural SFX cue map, original skill engine scripts, and FFmpeg muxing pipeline — plus any archival photos you pin.
+            </p>
+          </div>
+
+          <div class="bundle-explorer">
+            <div class="bundle-file-list" id="bundleFileList" role="tablist" aria-label="14-file Master Cinema bundle contents"></div>
+
+            <div class="bundle-code-pane">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <span id="bundleActiveName" class="mono" style="font-weight:700; color:#60a5fa; font-size:0.9rem;">aveslution_brief.json</span>
+                  <span id="bundleActiveRole" class="hud-tag">Master Timeline Specification</span>
+                </div>
+                <pre id="bundleCodePreview" class="bundle-code-pre"></pre>
+              </div>
+              <div style="margin-top:16px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.2); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.8rem; color:#94a3b8;">
+                <span>Need lightweight scripts instead? Switch to <strong style="color:#ffffff;">Quick Board (7-file)</strong> in Advanced mode.</span>
+                <a href="#live-studio" style="color:#60a5fa; font-weight:700;">Try Exporter Live ↑</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ECOSYSTEM & CREATOR PORTFOLIO -->
+      <section class="section" style="padding-top: 24px; padding-bottom: 24px; border-top: none;">
+        <div class="container">
+          <div class="companion-banner">
+            <article class="ecosystem-card">
+              <div>
+                <span class="step-badge">VOICEOVER COMPANION</span>
+                <h3>AvEsLuTion × AvEsLution_Voice</h3>
+                <p>
+                  Step 3 strips timestamps and stage tags cleanly before copying. Open AvEsLution_Voice, synthesize your broadcast narration, and drop back the MP3/WAV to auto-sync every beat duration.
+                </p>
+              </div>
+              <div>
+                <a
+                  href="https://avescheong.github.io/AvEsLution_Voice/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-primary"
+                >
+                  Open AvEsLution_Voice ↗
+                </a>
+              </div>
+            </article>
+
+            <article class="ecosystem-card">
+              <div>
+                <span class="step-badge" style="background: var(--pill-bg); color: var(--pill-text); border-color: var(--pill-border);">PORTFOLIO &amp; MORE TOOLS</span>
+                <h3>More Projects by Aves Cheong</h3>
+                <p>
+                  Discover additional automation tools, interactive creative apps, AI pipelines, and open-source GitHub releases built in the AvEsLuTion ecosystem.
+                </p>
+              </div>
+              <div>
+                <a
+                  href="https://avescheong.github.io/GitHub_Aves_Cheong/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-secondary"
+                  data-testid="portfolio-link"
+                >
+                  Explore More Projects ↗
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- RUN ANYWHERE -->
+      <section id="run-anywhere" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">Deployment Options</div>
+            <h2 class="section-title">Run On This Page, Fullscreen on GitHub Pages, or Offline on Windows</h2>
+            <p class="section-lead">
+              Choose how your production team works — zero lock-in, full source included.
+            </p>
+          </div>
+
+          <div class="deploy-grid">
+            <article class="card">
+              <span class="step-badge">01 · INSTANT WEB</span>
+              <h3>GitHub Pages Live App</h3>
+              <p>Use the Studio embedded above or open the dedicated fullscreen workspace in Chrome, Edge, or Safari with instant ZIP bundling.</p>
+              <div style="margin-top: 18px; display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="#live-studio" class="btn btn-primary" style="flex:1;">Run On Page ↑</a>
+                <a href="./studio/" class="btn btn-secondary" style="flex:1;">Fullscreen ↗</a>
+              </div>
+            </article>
+
+            <article class="card">
+              <span class="step-badge">02 · WINDOWS OFFLINE</span>
+              <h3>Zero-Dependency Bundle</h3>
+              <p>No Node, Bun, or Python needed for the Studio UI. Launch via <code class="mono">Start_Studio.bat</code> or open the standalone single HTML file.</p>
+              <div class="code-snippet-box">
+                <code>bun run build:win-offline</code>
+                <button type="button" class="btn btn-ghost copy-cmd-btn" data-copy="bun run build:win-offline">Copy</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <span class="step-badge">03 · LOCAL API SERVER</span>
+              <h3>Developer + Gemini APIs</h3>
+              <p>Run the Express + Vite server with your <code class="mono">GEMINI_API_KEY</code> to unlock live <code class="mono">/api/topics</code>, <code class="mono">/api/script</code>, and <code class="mono">/api/tts</code> endpoints.</p>
+              <div class="code-snippet-box">
+                <code>bun install && bun run dev</code>
+                <button type="button" class="btn btn-ghost copy-cmd-btn" data-copy="bun install && bun run dev">Copy</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-kicker">Answers</div>
+            <h2 class="section-title">Frequently Asked Questions</h2>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>What is inside the 14-file Master Cinema ZIP vs. the 7-file Quick Board ZIP?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer" hidden>
+                Master Cinema packs your episode brief, audio cue map, Gemini prompt, voiceover/script, and the full Original Skill Pack (<code class="mono">SKILL.md</code>, <code class="mono">style-guide.md</code>, <code class="mono">engine-guide.md</code>, <code class="mono">board_engine.py</code>, <code class="mono">vintage_engine.py</code>, <code class="mono">sound_bed.py</code>, <code class="mono">align_timing.py</code>, <code class="mono">splice.sh</code>, <code class="mono">mix_and_mux.sh</code>). Quick Board (available in Advanced mode) swaps the multi-script skill pack for a single lightweight <code class="mono">render_all.py</code> script.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Can I run the entire Documentary Studio right on this page without installing anything?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer" hidden>
+                Yes! Scroll to <a href="#live-studio" style="color:var(--link-accent); font-weight:600;">the live workspace above</a> or open <a href="./studio/" style="color:var(--link-accent); font-weight:600;">./studio/</a> fullscreen. Everything runs directly in your browser with local draft persistence and client-side ZIP bundling.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Can I attach my own archival photos or maps to specific beats?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer" hidden>
+                Yes. Drop images onto the Live Stage Monitor or click <strong>Pin Beat #N Image</strong> in Step 3 or Step 4. The Studio previews them on your evidence cards immediately and packs them into your ZIP under <code class="mono">assets/beat_01.png</code>, <code class="mono">assets/beat_02.jpg</code>, etc.
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Why does Basic mode automatically enforce Master Cinema?</span>
+                <span aria-hidden="true">+</span>
+              </button>
+              <div class="faq-answer" hidden>
+                Master Cinema produces the richest signature documentary look (continuous 5000×4100 camera world, rotated pinned cards, red strings, and Vintage 2D Silent-Film cutaways). Basic mode enforces it automatically so saved drafts never stay stuck on Quick Board, while Advanced mode lets you toggle engines freely.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINAL CTA -->
+      <section class="section" style="padding-top: 24px;">
+        <div class="container">
+          <div class="final-cta">
+            <span class="eyebrow-pill" style="margin-bottom: 14px;">Ready to Direct</span>
+            <h2 class="section-title" style="margin-top: 6px;">Build Your Next Investigation Today</h2>
+            <p class="section-lead" style="max-width: 580px; margin: 0 auto 24px;">
+              Start directing inside this page or open the fullscreen Studio — zero sign-up, instant ZIP export, and full Master Cinema quality.
+            </p>
+            <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:12px;">
+              <a href="#live-studio" class="btn btn-primary btn-lg">Run Studio On This Page ↑</a>
+              <a href="./studio/" class="btn btn-secondary btn-lg">Fullscreen Studio ↗</a>
+              <a
+                href="https://avescheong.github.io/GitHub_Aves_Cheong/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-ghost btn-lg"
+              >
+                More Projects by Aves Cheong ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong style="color: var(--heading);">AvEsLuTion Documentary Studio</strong> · Powered by AvEsLuTion Master Cinema Pipeline
+        </div>
+        <div class="footer-links">
+          <a href="#live-studio">Run Live</a>
+          <a href="./studio/">Fullscreen Studio</a>
+          <a href="https://avescheong.github.io/AvEsLution_Voice/" target="_blank" rel="noopener noreferrer">AvEsLution_Voice</a>
+          <a href="https://avescheong.github.io/GitHub_Aves_Cheong/" target="_blank" rel="noopener noreferrer">All Projects (Aves Cheong)</a>
+          <a href="https://github.com/avescheong/AvEsLuTion_Documentary_VIdeo_Automation" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
