@@ -349,7 +349,7 @@ export function Step4Export({
           soundEnabled={soundEnabled}
           beatImages={beatImages}
           onSelectSurface={onUpdateSurface}
-          onSelectEngine={onUpdateEngine}
+          onSelectEngine={studioMode === 'advanced' ? onUpdateEngine : undefined}
           onAttachBeatImage={onAttachBeatImage}
           onRemoveBeatImage={onRemoveBeatImage}
         />

@@ -732,7 +732,7 @@ export function Step3VoiceBeats({
         onSeekTime={handleJumpToTime}
         onToggleAudioPlay={handleToggleAudioPlay}
         onSelectSurface={(surface) => onUpdateProject({ surface })}
-        onSelectEngine={(productionEngine) => onUpdateProject({ productionEngine })}
+        onSelectEngine={studioMode === 'advanced' ? (productionEngine) => onUpdateProject({ productionEngine }) : undefined}
         onAttachBeatImage={onAttachBeatImage}
         onRemoveBeatImage={onRemoveBeatImage}
       />

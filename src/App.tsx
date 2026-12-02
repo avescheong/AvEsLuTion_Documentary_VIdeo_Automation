@@ -241,6 +241,13 @@ export default function App() {
     [activeProject.id],
   );
 
+  // Enforce Master Cinema (14-file skill pack) whenever Basic mode is active
+  useEffect(() => {
+    if (studioMode === 'simple' && activeProject.productionEngine !== 'master_cinema') {
+      updateActiveProject({ productionEngine: 'master_cinema' });
+    }
+  }, [studioMode, activeProject.id, activeProject.productionEngine, updateActiveProject]);
+
   const handleSelectStep = useCallback(
     (step: StepId) => {
       setActiveStep(step);
@@ -475,7 +482,11 @@ export default function App() {
           onSetStudioMode={(mode) => {
             setStudioMode(mode);
             playPaperWhoosh(soundEnabled);
-            showToast(mode === 'simple' ? 'Switched to Simple Autopilot Mode.' : 'Switched to Advanced Director Mode.');
+            showToast(
+              mode === 'simple'
+                ? 'Switched to Basic Mode (Master Cinema 14-file active).'
+                : 'Switched to Advanced Director Mode.',
+            );
           }}
           darkTheme={darkTheme}
           onSetDarkTheme={(v) => {

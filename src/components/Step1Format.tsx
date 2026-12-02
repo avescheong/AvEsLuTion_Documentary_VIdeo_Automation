@@ -888,7 +888,7 @@ export function Step1Format({
               project={project}
               mode="setup"
               onSelectSurface={(surface) => onUpdateProject({ surface })}
-              onSelectEngine={(productionEngine) => onUpdateProject({ productionEngine })}
+              onSelectEngine={studioMode === 'advanced' ? (productionEngine) => onUpdateProject({ productionEngine }) : undefined}
             />
           </div>
         </div>
