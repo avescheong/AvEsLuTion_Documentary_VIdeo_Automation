@@ -3,18 +3,20 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Bot,
   CheckCircle2,
   Copy,
   ExternalLink,
   FileUp,
   Loader2,
   Mic,
+  Pencil,
   Sparkles,
   Upload,
   Wand2,
 } from 'lucide-react';
-import { TTS_STYLES, TTS_VOICES, VOICE_REPO_URL } from '../data/curatedTopics';
-import type { BeatItem, DocumentaryProject, TtsVoiceName } from '../types/studio';
+import { FORMAT_CONFIG, SURFACE_CONFIG, TTS_STYLES, TTS_VOICES, VOICE_REPO_URL } from '../data/curatedTopics';
+import type { BeatImageAsset, BeatItem, DocumentaryProject, StudioMode, TtsVoiceName } from '../types/studio';
 import {
   cleanVoScript,
   countWords,
@@ -24,17 +26,19 @@ import {
 } from '../utils/documentary';
 import { playBeatSfxSequence } from '../utils/sfx';
 import { BeatSheetStudio } from './BeatSheetStudio';
+import { LiveBoardPreview } from './LiveBoardPreview';
 
 interface Step3VoiceBeatsProps {
   project: DocumentaryProject;
-  onlineMode: boolean;
+  studioMode: StudioMode;
   soundEnabled: boolean;
   audioUrl: string | null;
   hasAudio: boolean;
-  importDrawerOpen: boolean;
-  onToggleImportDrawer: (open: boolean) => void;
+  beatImages: Record<number, BeatImageAsset>;
   onUpdateProject: (patch: Partial<DocumentaryProject>, rebuildBeats?: boolean) => void;
   onAudioLoaded: (bytes: Uint8Array, filename: string, url: string, durationSec?: number) => void;
+  onAttachBeatImage: (beatIndex: number, file: File) => void;
+  onRemoveBeatImage: (beatIndex: number) => void;
   onUpdateBeats: (beats: BeatItem[]) => void;
   onResetBeats: () => void;
   onUnpackVo: (patch: Partial<DocumentaryProject>, message: string) => void;
@@ -45,14 +49,15 @@ interface Step3VoiceBeatsProps {
 
 export function Step3VoiceBeats({
   project,
-  onlineMode,
+  studioMode,
   soundEnabled,
   audioUrl,
   hasAudio,
-  importDrawerOpen,
-  onToggleImportDrawer,
+  beatImages,
   onUpdateProject,
   onAudioLoaded,
+  onAttachBeatImage,
+  onRemoveBeatImage,
   onUpdateBeats,
   onResetBeats,
   onUnpackVo,
@@ -66,6 +71,7 @@ export function Step3VoiceBeats({
   const lastPlayedBeatIdRef = useRef<string>('');
 
   const [currentTime, setCurrentTime] = useState(0);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
   // Built-in Gemini TTS controls
@@ -75,14 +81,17 @@ export function Step3VoiceBeats({
   const [ttsError, setTtsError] = useState('');
   const [ttsStatus, setTtsStatus] = useState('');
 
-  // Optional Gemini Web Chat JSON import drawer
+  // Optional single-VO import in Advanced mode
+  const [importDrawerOpen, setImportDrawerOpen] = useState(false);
   const [packText, setPackText] = useState('');
   const [packError, setPackError] = useState('');
 
-  // Inline collapsible Clean Narration Script editor & linter
-  const [scriptEditorOpen, setScriptEditorOpen] = useState(false);
+  // Simple mode read-only vs edit toggle
+  const [simpleEditScript, setSimpleEditScript] = useState(false);
   const [generatingScript, setGeneratingScript] = useState(false);
 
+  const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
+  const surf = SURFACE_CONFIG[project.surface] || SURFACE_CONFIG.map_board;
   const wordCount = countWords(project.voScript);
   const pacing = useMemo(
     () => evaluatePacing(wordCount, project.duration, project.wpm),
@@ -92,7 +101,7 @@ export function Step3VoiceBeats({
 
   const handleGenerateScript = async () => {
     if (!project.title.trim()) {
-      setTtsError('Enter a documentary title in Step 1 before generating a script.');
+      setTtsError('Select or enter a documentary title in Step 2 before generating a script.');
       return;
     }
     setGeneratingScript(true);
@@ -124,7 +133,6 @@ export function Step3VoiceBeats({
         },
         true,
       );
-      setScriptEditorOpen(true);
       setTtsStatus(`Generated ${countWords(cleaned)} clean narration words via ${data.model || 'Gemini'}.`);
     } catch (err) {
       setTtsStatus('');
@@ -143,7 +151,8 @@ export function Step3VoiceBeats({
         const bytes = new Uint8Array(buf);
         const probe = new Audio(objectUrl);
         probe.onloadedmetadata = () => {
-          const exactDur = Number.isFinite(probe.duration) && probe.duration > 1 ? Number(probe.duration.toFixed(2)) : undefined;
+          const exactDur =
+            Number.isFinite(probe.duration) && probe.duration > 1 ? Number(probe.duration.toFixed(2)) : undefined;
           onAudioLoaded(bytes, file.name, objectUrl, exactDur);
           setTtsStatus(`Synced ${file.name}${exactDur ? ` (${exactDur}s)` : ''} and packed for Step 4 ZIP.`);
         };
@@ -160,7 +169,7 @@ export function Step3VoiceBeats({
   const handleSynthesizeTts = async () => {
     const narration = cleanVoScript(project.voScript);
     if (!narration) {
-      setTtsError('Import a VO JSON pack or enter narration in the script drawer above first.');
+      setTtsError('Select a topic with a script in Step 2 or enter narration above first.');
       return;
     }
     setSynthesizing(true);
@@ -191,7 +200,8 @@ export function Step3VoiceBeats({
       const filename = data.filename || 'vo.wav';
       const probe = new Audio(url);
       probe.onloadedmetadata = () => {
-        const exactDur = Number.isFinite(probe.duration) && probe.duration > 1 ? Number(probe.duration.toFixed(2)) : undefined;
+        const exactDur =
+          Number.isFinite(probe.duration) && probe.duration > 1 ? Number(probe.duration.toFixed(2)) : undefined;
         onAudioLoaded(bytes, filename, url, exactDur);
         setTtsStatus(
           `Synthesized ${filename} (${voiceName}${exactDur ? ` · ${exactDur}s` : ''}) and synced all ${project.beats.length} beats.`,
@@ -236,90 +246,54 @@ export function Step3VoiceBeats({
     }
   };
 
+  const handleToggleAudioPlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (el.paused) {
+      void el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  };
+
+  const showEditableTextarea = studioMode === 'advanced' || simpleEditScript || !project.voScript.trim();
+
   return (
     <div className="space-y-6">
-      {/* Optional Gemini Web Chat Import Drawer */}
-      <section className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 dark:border-slate-800 dark:bg-[#0e1422]">
-        <button
-          type="button"
-          aria-expanded={importDrawerOpen}
-          onClick={() => onToggleImportDrawer(!importDrawerOpen)}
-          className="flex w-full items-center justify-between gap-2 text-left text-sm font-semibold text-slate-800 dark:text-slate-200"
-        >
-          <span>Import VO Pack from Gemini Web Chat (JSON or plain text)</span>
-          <span className="font-mono text-xs font-normal text-blue-600 dark:text-blue-400">
-            {importDrawerOpen ? 'Hide' : 'Open import box'}
-          </span>
-        </button>
-        {importDrawerOpen && (
-          <div className="mt-3 space-y-2.5 border-t border-slate-200 pt-3 dark:border-slate-800">
-            <label htmlFor="inpPastePack" className="sr-only">
-              Paste Gemini VO Pack JSON or plain narration script
-            </label>
-            <textarea
-              id="inpPastePack"
-              rows={4}
-              value={packText}
-              onChange={(e) => setPackText(e.target.value)}
-              placeholder="Paste the JSON block (or plain narration script) returned by Gemini Web Chat…"
-              className="w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
-            />
-            {packError && <p className="text-xs font-medium text-red-600 dark:text-red-400">{packError}</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={packInputRef}
-                type="file"
-                accept=".json,.txt"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const str = String(reader.result || '');
-                    setPackText(str);
-                    handleUnpackText(str);
-                  };
-                  reader.readAsText(file);
-                  e.target.value = '';
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => handleUnpackText(packText)}
-                className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-              >
-                Unpack & Auto-Fill Project
-              </button>
-              <button
-                type="button"
-                onClick={() => packInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
-              >
-                <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-                Upload .json / .txt
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Voiceover Studio: Built-in TTS + Dropzone + AvEsLution_Voice Handoff */}
+      {/* Section 1: Selected Episode & Clean Voiceover Script (Directly Visible!) */}
       <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
           <div>
-            <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              02. Voiceover Track & Beat Editor
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+                03. Clean Voiceover Script · {fmt.label} · {project.duration}s · {surf.name}
+              </p>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  project.productionEngine === 'master_cinema'
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                    : 'bg-slate-100 text-slate-700 dark:bg-[#131b2c] dark:text-slate-300'
+                }`}
+              >
+                {project.productionEngine === 'master_cinema'
+                  ? 'Master Cinema · 14-File Skill Pack'
+                  : 'Quick Board · 7-File Lightweight'}
+              </span>
+            </div>
+            <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              {project.title || 'Untitled Documentary Episode'}
             </h1>
-            <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-              Generate a documentary voiceover directly here, or drop your own <code className="font-mono text-xs">vo.mp3</code> / <code className="font-mono text-xs">vo.wav</code> from AvEsLution_Voice.
-            </p>
+            {project.premise && (
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{project.premise}</p>
+            )}
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => onCopyText(project.voScript || '', 'Copied clean script for AvEsLution_Voice.')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+              onClick={() => onCopyText(project.voScript || '', 'Copied clean script ready for voice generation.')}
+              disabled={!project.voScript.trim()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-45"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               Copy Clean Script
@@ -328,16 +302,213 @@ export function Step3VoiceBeats({
               href={VOICE_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+              onClick={() => {
+                if (project.voScript.trim()) {
+                  onCopyText(project.voScript, 'Copied script & opened AvEsLution_Voice web app.');
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
             >
-              AvEsLution_Voice
+              Copy & Open AvEsLution_Voice
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        {/* Built-in Gemini TTS Bar (Online Mode) */}
-        {onlineMode && (
+        {/* Script status bar */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              {wordCount} words
+            </span>
+            <span className="font-mono text-slate-500 dark:text-slate-400">· {pacing.message}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {studioMode === 'advanced' && (
+              <button
+                type="button"
+                onClick={handleGenerateScript}
+                disabled={generatingScript}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-500 disabled:opacity-50 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+              >
+                {generatingScript ? (
+                  <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                )}
+                {generatingScript ? 'Writing…' : 'Rewrite via Gemini API'}
+              </button>
+            )}
+            {studioMode === 'simple' && project.voScript.trim() && (
+              <button
+                type="button"
+                onClick={() => setSimpleEditScript((e) => !e)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+              >
+                <Pencil className="h-3 w-3" aria-hidden="true" />
+                {simpleEditScript ? 'Done Editing' : 'Edit Script'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Linter warning */}
+        {lintIssues.length > 0 && (
+          <div
+            role="alert"
+            data-testid="script-lint-warning"
+            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+              <span>
+                <strong>Linter:</strong> {lintIssues.map((i) => `${i.label} (${i.matches.join(', ')})`).join(' · ')}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const cleaned = cleanVoScript(project.voScript);
+                onUpdateProject({ voScript: cleaned, scriptManuallyEdited: true }, true);
+                setTtsStatus('Cleaned timestamps, beat tags, and stage cues from narration script.');
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+            >
+              <Wand2 className="h-3 w-3" aria-hidden="true" />
+              Clean Automatically
+            </button>
+          </div>
+        )}
+
+        {lintIssues.length === 0 && wordCount > 0 && (
+          <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Clean spoken narration verified — zero timestamps, beat tags, or stage cues.</span>
+          </div>
+        )}
+
+        {/* Clean Script Display or Editor */}
+        {showEditableTextarea ? (
+          <div>
+            <label htmlFor="inpVoScript" className="sr-only">
+              Clean Voiceover Script
+            </label>
+            <textarea
+              id="inpVoScript"
+              rows={6}
+              value={project.voScript}
+              onChange={(e) =>
+                onUpdateProject({ voScript: e.target.value, scriptManuallyEdited: true }, true)
+              }
+              placeholder="Select a topic in Step 2 or paste clean spoken narration here…"
+              className="w-full rounded-lg border border-slate-300 bg-white p-3.5 font-mono text-xs leading-relaxed text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
+            />
+          </div>
+        ) : (
+          <div
+            data-testid="clean-script-display"
+            className="rounded-lg border border-slate-200 bg-slate-50/80 p-4 font-sans text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-[#131b2c]/70 dark:text-slate-200"
+          >
+            {project.voScript}
+          </div>
+        )}
+
+        {/* Optional Single-VO JSON Import in Advanced Mode */}
+        {studioMode === 'advanced' && (
+          <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <button
+              type="button"
+              aria-expanded={importDrawerOpen}
+              onClick={() => setImportDrawerOpen((o) => !o)}
+              className="flex w-full items-center justify-between gap-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
+              <span>Import Single VO JSON Pack (Optional Override)</span>
+              <span className="font-mono text-blue-600 dark:text-blue-400">
+                {importDrawerOpen ? 'Hide' : 'Open'}
+              </span>
+            </button>
+            {importDrawerOpen && (
+              <div className="mt-2.5 space-y-2">
+                <textarea
+                  rows={3}
+                  value={packText}
+                  onChange={(e) => setPackText(e.target.value)}
+                  placeholder="Paste single-episode JSON or plain narration text…"
+                  className="w-full rounded-lg border border-slate-300 bg-white p-2.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
+                />
+                {packError && <p className="text-xs font-medium text-red-600 dark:text-red-400">{packError}</p>}
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={packInputRef}
+                    type="file"
+                    accept=".json,.txt"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const str = String(reader.result || '');
+                        setPackText(str);
+                        handleUnpackText(str);
+                      };
+                      reader.readAsText(file);
+                      e.target.value = '';
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleUnpackText(packText)}
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    Unpack & Auto-Fill Project
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => packInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+                  >
+                    <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    Upload .json / .txt
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Section 2: Voiceover Audio Generation & Dropzone */}
+      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+              Voiceover Audio Track
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+              Synthesize directly with Gemini TTS or drop your <code className="font-mono">vo.mp3</code> / <code className="font-mono">vo.wav</code> from AvEsLution_Voice.
+            </p>
+          </div>
+          {studioMode === 'simple' && (
+            <button
+              type="button"
+              onClick={handleSynthesizeTts}
+              disabled={synthesizing || !project.voScript.trim()}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-45"
+            >
+              {synthesizing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {synthesizing ? 'Synthesizing…' : 'Auto-Generate Voiceover (Gemini TTS)'}
+            </button>
+          )}
+        </div>
+
+        {/* Full Voice Controls in Advanced Mode */}
+        {studioMode === 'advanced' && (
           <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#131b2c]">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div>
@@ -427,20 +598,20 @@ export function Step3VoiceBeats({
             const f = e.dataTransfer.files?.[0];
             if (f) handleAudioFile(f);
           }}
-          className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
+          className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
             dragActive
               ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
               : 'border-slate-300 bg-slate-50 hover:border-blue-500 dark:border-slate-700 dark:bg-[#131b2c]'
           }`}
         >
-          <Upload className="mb-2 h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <Upload className="mb-1.5 h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
           <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {hasAudio
               ? `Synced Audio: ${project.voFilename} (${project.duration.toFixed(1)}s)`
               : 'Drop vo.mp3 / vo.wav here, or click to upload'}
           </span>
-          <span className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Reads exact spoken duration, recalculates every beat timestamp, and packs the audio directly into your Step 3 ZIP.
+          <span className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Reads exact spoken duration, syncs timestamps, and packs audio into your Step 4 ZIP.
           </span>
         </button>
 
@@ -452,12 +623,17 @@ export function Step3VoiceBeats({
             className="mt-3 w-full"
             onPlay={() => {
               lastPlayedBeatIdRef.current = '';
+              setAudioPlaying(true);
             }}
+            onPause={() => setAudioPlaying(false)}
+            onEnded={() => setAudioPlaying(false)}
             onTimeUpdate={(e) => {
               const t = Number(e.currentTarget.currentTime.toFixed(2));
               setCurrentTime(t);
               if (!e.currentTarget.paused && soundEnabled) {
-                const hit = project.beats.find((b) => t >= b.t_start && t <= b.t_end);
+                const hit = project.beats.find(
+                  (b, i) => t >= b.t_start && (i === project.beats.length - 1 ? t <= b.t_end : t < b.t_end),
+                );
                 if (hit && hit.id !== lastPlayedBeatIdRef.current) {
                   lastPlayedBeatIdRef.current = hit.id;
                   playBeatSfxSequence(true, hit);
@@ -466,98 +642,6 @@ export function Step3VoiceBeats({
             }}
           />
         )}
-
-        {/* Inline Collapsible Narration Script & Linter */}
-        <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-[#131b2c]/70">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              aria-expanded={scriptEditorOpen || lintIssues.length > 0}
-              onClick={() => setScriptEditorOpen((o) => !o)}
-              className="flex items-center gap-2 text-left text-xs font-semibold text-slate-800 dark:text-slate-200"
-            >
-              <span>Narration Script ({wordCount} words)</span>
-              <span className="font-mono font-normal text-slate-500 dark:text-slate-400">
-                · {pacing.message}
-              </span>
-            </button>
-            <div className="flex items-center gap-2">
-              {onlineMode && (
-                <button
-                  type="button"
-                  onClick={handleGenerateScript}
-                  disabled={generatingScript}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-slate-400 disabled:opacity-50 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
-                >
-                  {generatingScript ? (
-                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  )}
-                  {generatingScript ? 'Writing…' : 'Generate Clean Script'}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setScriptEditorOpen((o) => !o)}
-                className="font-mono text-xs text-blue-600 hover:underline dark:text-blue-400"
-              >
-                {scriptEditorOpen ? 'Hide script' : 'Edit script'}
-              </button>
-            </div>
-          </div>
-
-          {lintIssues.length > 0 && (
-            <div
-              role="alert"
-              data-testid="script-lint-warning"
-              className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
-            >
-              <div className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                <span>
-                  <strong>Linter:</strong> {lintIssues.map((i) => `${i.label} (${i.matches.join(', ')})`).join(' · ')}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const cleaned = cleanVoScript(project.voScript);
-                  onUpdateProject({ voScript: cleaned, scriptManuallyEdited: true }, true);
-                  setTtsStatus('Cleaned timestamps, beat tags, and stage cues from narration script.');
-                }}
-                className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
-              >
-                <Wand2 className="h-3 w-3" aria-hidden="true" />
-                Clean Automatically
-              </button>
-            </div>
-          )}
-
-          {(scriptEditorOpen || lintIssues.length > 0) && (
-            <div className="mt-2.5 space-y-2">
-              {lintIssues.length === 0 && wordCount > 0 && (
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Clean spoken narration verified — zero timestamps, beat tags, or stage cues.</span>
-                </div>
-              )}
-              <label htmlFor="inpVoScript" className="sr-only">
-                Clean Voiceover Script
-              </label>
-              <textarea
-                id="inpVoScript"
-                rows={6}
-                value={project.voScript}
-                onChange={(e) =>
-                  onUpdateProject({ voScript: e.target.value, scriptManuallyEdited: true }, true)
-                }
-                placeholder="Import VO JSON above, generate a script, or type continuous spoken narration here…"
-                className="w-full rounded-lg border border-slate-300 bg-white p-3 font-mono text-xs leading-relaxed text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
-              />
-            </div>
-          )}
-        </div>
 
         {ttsStatus && (
           <p
@@ -577,16 +661,72 @@ export function Step3VoiceBeats({
         )}
       </section>
 
-      {/* Upgraded Modular Beat Sheet Studio with Hide/Show, Visual Timeline & Live Typewriter SFX */}
-      <BeatSheetStudio
+      {/* Section 3: Live Evidence-Board Animatic Preview & Per-Beat Asset Compositor */}
+      <LiveBoardPreview
         project={project}
+        mode="animatic"
         currentTime={currentTime}
+        audioPlaying={audioPlaying}
         hasAudio={hasAudio}
         soundEnabled={soundEnabled}
-        onJumpToTime={handleJumpToTime}
-        onUpdateBeats={onUpdateBeats}
-        onResetBeats={onResetBeats}
+        beatImages={beatImages}
+        onSeekTime={handleJumpToTime}
+        onToggleAudioPlay={handleToggleAudioPlay}
+        onSelectSurface={(surface) => onUpdateProject({ surface })}
+        onSelectEngine={(productionEngine) => onUpdateProject({ productionEngine })}
+        onAttachBeatImage={onAttachBeatImage}
+        onRemoveBeatImage={onRemoveBeatImage}
       />
+
+      {/* Section 4: Autonomous Gemini Beat Direction Checkbox + Conditional BeatSheetStudio */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0e1422]">
+        <label
+          htmlFor="chkAutoBeatsForGemini"
+          className="flex cursor-pointer items-start gap-3"
+        >
+          <input
+            id="chkAutoBeatsForGemini"
+            type="checkbox"
+            checked={project.autoBeatsForGemini}
+            onChange={(e) => onUpdateProject({ autoBeatsForGemini: e.target.checked })}
+            className="mt-0.5 h-4 w-4 rounded accent-blue-600"
+          />
+          <div className="flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                Let Gemini autonomously direct beats, visuals & timing (Recommended)
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                  project.autoBeatsForGemini
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                }`}
+              >
+                {project.autoBeatsForGemini ? 'Autonomous Mode' : 'Manual Beat Editor'}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+              {project.autoBeatsForGemini
+                ? `Autonomous Director Active — Gemini will automatically plan beat transitions, visual recipes, and SFX from your voiceover (${project.beats.length} auto-timed fallback beats included). Uncheck to open the manual Editable Beat & Timing Sheet.`
+                : 'Manual Beat & Timing Sheet unlocked below. Edit beat durations, on-screen tags, recipes, camera motion, and SFX cues directly.'}
+            </p>
+          </div>
+        </label>
+      </section>
+
+      {!project.autoBeatsForGemini && (
+        <BeatSheetStudio
+          project={project}
+          currentTime={currentTime}
+          hasAudio={hasAudio}
+          soundEnabled={soundEnabled}
+          onJumpToTime={handleJumpToTime}
+          onUpdateBeats={onUpdateBeats}
+          onResetBeats={onResetBeats}
+        />
+      )}
 
       <div className="flex items-center justify-between pt-2">
         <button
@@ -595,14 +735,14 @@ export function Step3VoiceBeats({
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back: Setup & Topic
+          Back: Topic & AI Pack
         </button>
         <button
           type="button"
           onClick={onNextStep}
           className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
         >
-          Next: Export Render Bundle
+          Next: Export Bundle
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>

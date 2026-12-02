@@ -6,8 +6,10 @@ import {
   SURFACE_CONFIG,
   VOICE_REPO_URL,
 } from '../data/curatedTopics';
+import { ORIGINAL_SKILL_PACK_FILES } from '../data/originalSkillPack';
 import type {
   AspectRatio,
+  BeatImageAsset,
   BeatItem,
   BeatMotion,
   BeatRecipe,
@@ -16,6 +18,7 @@ import type {
   ScriptLintIssue,
   SurfaceId,
   TopicCategory,
+  TopicOption,
 } from '../types/studio';
 
 const MID_RECIPES: BeatRecipe[] = [
@@ -31,6 +34,13 @@ const MID_RECIPES: BeatRecipe[] = [
 ];
 
 const VALID_RECIPES = new Set<string>(BEAT_RECIPES.map((r) => r.id));
+const VALID_CATEGORIES = new Set<string>([
+  'recent_news',
+  'malaysian_historical',
+  'biological_animal',
+  'historical',
+  'ufo',
+]);
 
 export function countWords(text: string): number {
   const s = (text || '').trim();
@@ -215,6 +225,15 @@ const TAG_STOPWORDS = new Set([
   'that', 'this', 'these', 'those', 'their', 'its', 'it', 'into', 'across', 'during',
   'when', 'while', 'now', 'then', 'how', 'why', 'who', 'what', 'where', 'some', 'more',
   'than', 'over', 'still', 'just', 'very', 'also', 'known', 'locally', 'would', 'could',
+  'did', 'does', 'do', 'one', 'two', 'man', 'men', 'help', 'make', 'made', 'get', 'got',
+  'can', 'will', 'may', 'might', 'must', 'should', 'about', 'after', 'before', 'between',
+  'under', 'through', 'there', 'here', 'them', 'they', 'both', 'each', 'every', 'other',
+  'others', 'out', 'off', 'back', 'down', 'around', 'nearly', 'within', 'without', 'inside',
+  'outside', 'along', 'beside', 'toward', 'towards', 'beneath', 'above', 'below', 'behind',
+  'against', 'only', 'even', 'much', 'many', 'most', 'such', 'like', 'not', 'our', 'your',
+  'his', 'her', 'she', 'him', 'you', 'all', 'any', 'few', 'less', 'same', 'own', 'too',
+  'became', 'began', 'went', 'came', 'took', 'gave', 'seen', 'told', 'said', 'show',
+  'shows', 'showed',
 ]);
 
 export function deriveBeatLabel(sentence: string, fallbackIndex: number): string {
@@ -501,6 +520,9 @@ export function createInitialProject(): DocumentaryProject {
     voScript: starter.starterScript || '',
     beats,
     scriptManuallyEdited: false,
+    autoBeatsForGemini: true,
+    productionEngine: 'master_cinema',
+    includeVintageInsert: true,
   };
 }
 
@@ -524,6 +546,84 @@ export function extractJsonFromText(rawText: string): unknown {
     return JSON.parse(candidate.slice(o0, o1 + 1));
   }
   throw new Error('No valid JSON structure found in pasted content.');
+}
+
+export interface ParsedTopicPackResult {
+  topics: TopicOption[];
+  importedCount: number;
+}
+
+export function parseTopicPackPayload(
+  rawInput: string,
+  fallbackSurface: SurfaceId = 'map_board',
+): ParsedTopicPackResult {
+  const parsed = extractJsonFromText(rawInput);
+
+  let rawList: unknown[] = [];
+  if (Array.isArray(parsed)) {
+    rawList = parsed;
+  } else if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj.topics)) {
+      rawList = obj.topics;
+    } else if (typeof obj.title === 'string' && obj.title.trim()) {
+      rawList = [obj];
+    }
+  }
+
+  const topics: TopicOption[] = rawList
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => {
+      const title = String(item.title || '').trim();
+      if (!title) return null;
+
+      const rawSubtitle = String(item.subtitle || 'INVESTIGATION').trim().toUpperCase().slice(0, 36);
+      const rawCat = String(item.category || '').trim().toLowerCase();
+      const category: TopicCategory = VALID_CATEGORIES.has(rawCat)
+        ? (rawCat as TopicCategory)
+        : 'recent_news';
+
+      const rawSurf = String(item.surface || '').trim().toLowerCase();
+      const surface: SurfaceId = rawSurf in SURFACE_CONFIG ? (rawSurf as SurfaceId) : fallbackSurface;
+
+      const premise = String(item.premise || '').trim() || `Investigative documentary exploring ${title}.`;
+
+      const voiceObj =
+        item.voiceover && typeof item.voiceover === 'object'
+          ? (item.voiceover as Record<string, unknown>)
+          : null;
+      const rawScript =
+        (typeof item.voScript === 'string' && item.voScript) ||
+        (typeof item.vo_script === 'string' && item.vo_script) ||
+        (typeof item.starterScript === 'string' && item.starterScript) ||
+        (typeof item.script === 'string' && item.script) ||
+        (typeof voiceObj?.clean_script_without_beats === 'string' && voiceObj.clean_script_without_beats) ||
+        '';
+      const cleanedScript = cleanVoScript(rawScript);
+
+      const rawId = typeof item.id === 'string' && item.id.trim() ? slugify(item.id) : slugify(title);
+      const option: TopicOption = {
+        id: `imported-${rawId}-${idx + 1}`,
+        title,
+        subtitle: rawSubtitle || 'INVESTIGATION',
+        category,
+        surface,
+        premise,
+        ...(cleanedScript ? { starterScript: cleanedScript } : {}),
+        source: 'imported',
+      };
+      return option;
+    })
+    .filter((t): t is TopicOption => t !== null);
+
+  if (topics.length === 0) {
+    throw new Error('No valid topics with a title were found in the pasted JSON.');
+  }
+
+  return {
+    topics,
+    importedCount: topics.length,
+  };
 }
 
 export interface UnpackedVoResult {
@@ -575,7 +675,7 @@ export function unpackVoPayload(rawInput: string): UnpackedVoResult {
     if (surf && surf in SURFACE_CONFIG) patch.surface = surf as SurfaceId;
 
     const cat = (parsed.category ?? projectObj?.category) as string | undefined;
-    if (cat === 'recent_news' || cat === 'historical' || cat === 'ufo') {
+    if (cat && VALID_CATEGORIES.has(cat)) {
       patch.category = cat as TopicCategory;
     }
 
@@ -636,6 +736,10 @@ export function unpackVoPayload(rawInput: string): UnpackedVoResult {
 
 export function buildCues(project: DocumentaryProject) {
   const dur = Number(project.duration) || 90;
+  const vintageBeats = project.includeVintageInsert
+    ? project.beats.filter((b) => b.recipe === 'VINTAGE_2D_INSERT')
+    : [];
+
   return {
     duration: dur,
     whoosh: project.beats.filter((b) => b.sfxWhoosh).map((b) => b.t_start),
@@ -648,6 +752,17 @@ export function buildCues(project: DocumentaryProject) {
     thud: project.beats
       .filter((b) => b.sfxThud)
       .map((b) => Number((b.t_start + 0.25).toFixed(2))),
+    shot: project.beats
+      .filter((b) => (project.includeVintageInsert && b.recipe === 'VINTAGE_2D_INSERT') || b.recipe === 'STAMP')
+      .map((b) => Number((b.t_start + Math.max(0.25, (b.t_end - b.t_start) * 0.55)).toFixed(2))),
+    scratch: project.beats
+      .filter((b) => b.recipe === 'DOC_FOCUS' || b.recipe === 'CONNECT' || b.recipe === 'NETWORK_REVEAL')
+      .map((b) => [Number((b.t_start + 0.15).toFixed(2)), 0.45]),
+    film: vintageBeats.map((b) => [b.t_start, b.t_end]),
+    engine: vintageBeats.map((b) => [
+      b.t_start,
+      Number((b.t_start + Math.max(0.4, (b.t_end - b.t_start) * 0.55)).toFixed(2)),
+    ]),
     tension: [Number((dur * 0.25).toFixed(1)), Number((dur * 0.72).toFixed(1))],
   };
 }
@@ -655,10 +770,16 @@ export function buildCues(project: DocumentaryProject) {
 export function buildBrief(project: DocumentaryProject) {
   const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
   const surf = SURFACE_CONFIG[project.surface] || SURFACE_CONFIG.map_board;
+  const vintageBeat = project.includeVintageInsert
+    ? project.beats.find((b) => b.recipe === 'VINTAGE_2D_INSERT')
+    : undefined;
+
   return {
     template_brand: BRAND_NAME,
-    opening_banner: `# **PIPELINE POWERED BY ${BRAND_NAME}**`,
-    schema_version: '6.1.0',
+    opening_banner: '# **PIPELINE POWERED BY AvEsLuTion**',
+    schema_version: '6.2.0',
+    production_engine: project.productionEngine,
+    include_vintage_insert: project.includeVintageInsert,
     voice_generator: VOICE_REPO_URL,
     project: {
       title: project.title,
@@ -677,10 +798,26 @@ export function buildBrief(project: DocumentaryProject) {
       word_count: countWords(project.voScript),
     },
     evidence_board: {
+      autonomous_beat_direction: project.autoBeatsForGemini,
+      ...(vintageBeat
+        ? {
+            vintage_insert_window: {
+              beat_index: vintageBeat.index,
+              t_start: vintageBeat.t_start,
+              t_end: vintageBeat.t_end,
+              start_frame: Math.round(vintageBeat.t_start * 30),
+              end_frame: Math.round(vintageBeat.t_end * 30),
+            },
+          }
+        : {}),
       surface: {
         id: project.surface,
         name: surf.name,
+        pattern: surf.pattern,
         hex: surf.hex,
+        card_hex: surf.cardHex,
+        ink_hex: surf.inkHex,
+        card_dark: Boolean(surf.cardDark),
         bg_bgr: surf.bgr,
       },
       accent_color_hex: surf.accentHex,
@@ -784,12 +921,24 @@ export function buildRenderAllPy(): string {
     'FPS = int(proj.get("fps", 30))',
     'DUR = max(1.0, float(proj.get("duration_seconds", 90.0)))',
     'IS_PORTRAIT = H > W',
-    'bgr = board["surface"].get("bg_bgr", [42, 40, 22])',
+    'def hex_rgb(h, fallback):',
+    '    s = str(h or "").lstrip("#")',
+    '    if len(s) == 6:',
+    '        try:',
+    '            return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))',
+    '        except Exception:',
+    '            pass',
+    '    return fallback',
+    '',
+    'surf_meta = board["surface"]',
+    'PATTERN = str(surf_meta.get("pattern", "cartography"))',
+    'bgr = surf_meta.get("bg_bgr", [42, 40, 22])',
     'BG_RGB = (int(bgr[2]), int(bgr[1]), int(bgr[0]))',
-    'GRID_RGB = tuple(min(255, c + 14) for c in BG_RGB)',
-    'CREAM = (238, 232, 218)',
-    'INK = (22, 27, 34)',
-    'RED = (208, 49, 45)',
+    'GRID_RGB = tuple(min(255, c + 16) if sum(BG_RGB) < 380 else max(0, c - 20) for c in BG_RGB)',
+    'CREAM = hex_rgb(surf_meta.get("card_hex"), (238, 232, 218))',
+    'INK = hex_rgb(surf_meta.get("ink_hex"), (22, 27, 34))',
+    'RED = hex_rgb(board.get("accent_color_hex"), (208, 49, 45))',
+    'CARD_BORDER = (34, 211, 238) if surf_meta.get("card_dark") else (180, 172, 156)',
     '',
     'def load_font(sz, mono=False):',
     '    candidates = (',
@@ -846,10 +995,29 @@ export function buildRenderAllPy(): string {
     '    d = ImageDraw.Draw(im)',
     '',
     '    step = max(64, int(110 * SCALE))',
-    '    for gx in range(0, W, step):',
-    '        d.line([(gx, 0), (gx, H)], fill=GRID_RGB, width=1)',
-    '    for gy in range(0, H, step):',
-    '        d.line([(0, gy), (W, gy)], fill=GRID_RGB, width=1)',
+    '    if PATTERN == "broadsheet":',
+    '        for gx in range(0, W, max(120, int(W / 4))):',
+    '            d.line([(gx, 0), (gx, H)], fill=GRID_RGB, width=2)',
+    '        d.line([(pad, int(H * 0.13)), (W - pad, int(H * 0.13))], fill=INK, width=3)',
+    '    elif PATTERN == "corkboard":',
+    '        d.rectangle([0, 0, W - 1, H - 1], outline=(78, 52, 30), width=max(12, int(22 * SCALE)))',
+    '        d.line([(pad, int(H * 0.25)), (W - pad, int(H * 0.62))], fill=RED, width=3)',
+    '    elif PATTERN == "chalkboard":',
+    '        for gy in range(0, H, step):',
+    '            d.line([(0, gy), (W, gy)], fill=GRID_RGB, width=1)',
+    '        d.line([(pad, int(H * 0.14)), (W - pad, int(H * 0.14))], fill=(235, 240, 224), width=2)',
+    '    elif PATTERN == "cyber_hud":',
+    '        for gx in range(0, W, step):',
+    '            d.line([(gx, 0), (gx, H)], fill=GRID_RGB, width=1)',
+    '        for gy in range(0, H, step):',
+    '            d.line([(0, gy), (W, gy)], fill=GRID_RGB, width=1)',
+    '        d.ellipse([int(W * 0.62), int(H * 0.15), int(W * 0.94), int(H * 0.72)], outline=GRID_RGB, width=2)',
+    '    else:',
+    '        for gx in range(0, W, step):',
+    '            d.line([(gx, 0), (gx, H)], fill=GRID_RGB, width=1)',
+    '        for gy in range(0, H, step):',
+    '            d.line([(0, gy), (W, gy)], fill=GRID_RGB, width=1)',
+    '        d.ellipse([int(W * 0.12), int(H * 0.14), int(W * 0.88), int(H * 0.86)], outline=GRID_RGB, width=2)',
     '',
     '    pad = int(W * 0.06)',
     '    card_w = int(W * (0.86 if IS_PORTRAIT else 0.56))',
@@ -869,7 +1037,7 @@ export function buildRenderAllPy(): string {
     '        d.text((pad + 44, ty + 18), str(proj.get("subtitle", "")).upper(), font=F_MONO, fill=RED)',
     '    else:',
     '        d.rectangle([cx + 10, cy + 12, cx + card_w + 10, cy + card_h + 12], fill=(8, 12, 18))',
-    '        d.rectangle([cx, cy, cx + card_w, cy + card_h], fill=CREAM, outline=RED if recipe == "STAMP" else (180, 172, 156), width=4)',
+    '        d.rectangle([cx, cy, cx + card_w, cy + card_h], fill=CREAM, outline=RED if recipe == "STAMP" else CARD_BORDER, width=4)',
     '        d.ellipse([cx + card_w // 2 - 10, cy - 10, cx + card_w // 2 + 10, cy + 10], fill=RED)',
     '        d.text((cx + 32, cy + 28), recipe.replace("_", " "), font=F_MONO, fill=RED)',
     '        bidx = int(beat.get("index", 1))',
@@ -926,34 +1094,49 @@ export function buildRenderAllPy(): string {
   ].join('\n');
 }
 
-export function buildReadmeTxt(project: DocumentaryProject, hasAudio: boolean): string {
+export function buildReadmeTxt(project: DocumentaryProject, hasAudio: boolean, beatImageCount = 0): string {
   const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
   const slug = slugify(project.title);
+  const isMaster = project.productionEngine === 'master_cinema';
   return [
     `${BRAND_NAME} — Render Bundle Guide`,
     '====================================================',
+    `Engine:     ${isMaster ? 'AvEsLuTion Master Cinema (Original Skill Pack)' : 'Quick Board (Lightweight)'}`,
     `Project:    ${project.title}`,
     `Format:     ${project.aspect} (${fmt.res} @ 30fps)`,
     `Duration:   ${project.duration}s (${Math.round(project.duration * 30)} frames)`,
     `Beats:      ${project.beats.length}`,
-    `Voiceover:  ${hasAudio ? `${project.voFilename} (packed in this ZIP)` : 'Not attached yet — generate via Studio TTS or AvEsLution_Voice'}`,
+    `Voiceover:  ${hasAudio ? `${project.voFilename} (packed in this ZIP)` : `Not attached yet — generate via Studio TTS or ${VOICE_REPO_URL}`}`,
+    `Assets:     ${beatImageCount > 0 ? `${beatImageCount} custom beat image(s) packed in assets/` : 'Optional — drop assets/beat_01.png etc. or attach archival photos'}`,
     '',
     'FILES INCLUDED:',
     `1. aveslution_${slug}_brief.json  — Master documentary specification`,
-    '2. cues.json                      — Synced whoosh, typewriter, thud & tension cues',
+    '2. cues.json                      — Synced whoosh, typewriter, thud, scratch, shot & film cues',
     '3. gemini_webchat_prompt.txt      — Ready-to-paste prompt for Gemini Task / Web Chat',
     `4. ${hasAudio ? project.voFilename : 'vo_script_for_AvEsLution_Voice.txt'}`,
-    '5. render_all.py                  — Aspect-aware Python/FFmpeg renderer (16:9, 9:16, 1:1)',
-    '6. sound_bed.py                   — Procedural documentary drone & SFX synthesizer',
-    '7. README_RENDER.txt              — This quick-start guide',
+    ...(isMaster
+      ? [
+          '5. README_RENDER.txt              — This quick-start guide',
+          '6. aveslution-documentary/        — Full Original Skill Pack (SKILL.md, style-guide.md,',
+          '                                    engine-guide.md, board_engine.py, vintage_engine.py,',
+          '                                    sound_bed.py, align_timing.py, splice.sh, mix_and_mux.sh)',
+        ]
+      : [
+          '5. render_all.py                  — Aspect-aware Python/FFmpeg renderer (16:9, 9:16, 1:1)',
+          '6. sound_bed.py                   — Procedural documentary drone & SFX synthesizer',
+          '7. README_RENDER.txt              — This quick-start guide',
+        ]),
+    ...(beatImageCount > 0 ? [`+  assets/beat_*.png|jpg          — ${beatImageCount} pinned archival beat visual(s)`] : []),
     '',
-    'LOCAL RENDER (1 COMMAND):',
-    '  pip install pillow numpy',
-    '  python3 render_all.py',
-    '',
-    'OPTIONAL ARCHIVAL VISUALS:',
-    '  Create an assets/ folder beside render_all.py and place beat_01.png, beat_02.png, etc.',
-    '  render_all.py automatically composites matching images onto each beat card.',
+    isMaster ? 'GEMINI TASK / PRODUCTION RENDER:' : 'LOCAL RENDER (1 COMMAND):',
+    ...(isMaster
+      ? [
+          '  Upload this .zip to Gemini Task / Code Interpreter and paste gemini_webchat_prompt.txt.',
+          '  It will follow aveslution-documentary/SKILL.md to customize board_engine.py &',
+          '  vintage_engine.py, run stills contact-sheet QC, splice the vintage insert, and mux',
+          '  with sound_bed.py + mix_and_mux.sh (-14 LUFS, CRF 24).',
+        ]
+      : ['  pip install pillow numpy', '  python3 render_all.py']),
     '',
     'WINDOWS NOTE:',
     '  If Windows blocks extracted scripts, right-click the .zip -> Properties -> check Unblock before unzipping.',
@@ -971,28 +1154,93 @@ export function buildTopicsBridgePrompt(
   const wpm = Number(project.wpm) || 140;
   const words = Math.max(20, Math.round((dur / 60) * wpm));
   const focus = focusKeyword.trim();
+  const isMaster = project.productionEngine === 'master_cinema';
 
   return [
-    `# **PIPELINE POWERED BY ${BRAND_NAME}**`,
+    '# **PIPELINE POWERED BY AvEsLuTion**',
     '',
-    `Pre-configured Studio Settings: ${fmt.label} (${fmt.res}) · ${dur}s (~${words} words @ ${wpm} WPM) · Surface: ${surf.name} ('${project.surface}')${project.subtitle.trim() ? ` · Tagline: "${project.subtitle.trim()}"` : ''}.`,
+    `Pre-configured Page 1 Format Settings: Engine=${isMaster ? 'AvEsLuTion Master Cinema (Original Skill Pack)' : 'Quick Board'} · aspect_ratio '${project.aspect}' (${fmt.label}, ${fmt.res}) · duration_seconds ${dur} (~${words} words at ${wpm} WPM) · surface '${project.surface}' (${surf.name})${project.subtitle.trim() ? ` · closing tagline "${project.subtitle.trim()}"` : ''}.`,
     '',
-    `1) Search the web for the 10 hottest documentary story topics (Category: ${categoryFilter}${focus ? `, Focus: ${focus}` : ''}) and list them #1 to #10.`,
-    `2) Once I reply with my chosen topic number, pack ONE clean JSON code block (\`aveslution_vo_pack.json\`) with keys: title, subtitle, category, aspect_ratio ('${project.aspect}'), duration_seconds (${dur}), surface ('${project.surface}'), premise, and voScript (PURE continuous spoken narration ~${words} words at ${wpm} WPM with ZERO timestamps, ZERO beat tags, and ZERO stage directions) so I can jump straight to Step 2 and import it.`,
+    `TASK: Autonomously research the web right now and find 6 recent, high-retention investigative documentary topics (Category: ${categoryFilter}${focus ? `, Focus: ${focus}` : ''}).`,
+    ...(isMaster && project.includeVintageInsert
+      ? [
+          'Prioritize stories with strong geography/maps, archival clues, and a dramatic turning-point moment suited for a Vintage 2D Silent-Film Insert.',
+        ]
+      : []),
+    'Do NOT wait for me to pick a topic first — write the complete, ready-to-record clean voiceover script for ALL 6 topics immediately so I can import the entire 6-topic pack into Page 2.',
+    '',
+    'RETURN ONE SINGLE VALID JSON CODE BLOCK (`aveslution_topics_pack.json`) WITH THIS EXACT STRUCTURE:',
+    '```json',
+    '{',
+    '  "topics": [',
+    '    {',
+    '      "id": "topic-1-slug",',
+    '      "title": "Sharp Documentary Headline (6-12 words)",',
+    '      "subtitle": "2-4 UPPERCASE TAGLINE WORDS",',
+    '      "category": "recent_news | malaysian_historical | biological_animal | historical | ufo",',
+    `      "surface": "${project.surface}",`,
+    '      "premise": "1 crisp sentence describing the investigative angle.",',
+    `      "voScript": "PURE continuous spoken narration calibrated to ~${words} words (${dur}s at ${wpm} WPM). ZERO timestamps, ZERO beat labels, ZERO parenthetical stage directions, ZERO markdown."`,
+    '    }',
+    '  ]',
+    '}',
+    '```',
+    '',
+    'CRITICAL RULES:',
+    '- Include exactly 6 complete topic objects inside `topics`.',
+    `- Calibrate every \`voScript\` to ~${words} words (${dur} seconds at ${wpm} WPM) for ${project.aspect} (${fmt.label}).`,
+    '- Every `voScript` must be pure spoken prose ready for direct copy-paste or TTS synthesis (no `[00:10]`, no `BEAT 1:`, no `(pause)`, no `**`).',
   ].join('\n');
 }
 
 export function buildMasterPrompt(project: DocumentaryProject, hasAudio: boolean): string {
   const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
   const slug = slugify(project.title);
+  const isMaster = project.productionEngine === 'master_cinema';
+  const beatDirection = project.autoBeatsForGemini
+    ? 'BEAT & VISUAL DIRECTION: Autonomous Gemini Direction is ENABLED. Design and refine visual recipes, beat cuts, archival stills, camera motion, and SFX cues autonomously to fit the voiceover script & audio (auto-timed fallback beats are included in the brief JSON).'
+    : 'BEAT & VISUAL DIRECTION: Manual Beat Sheet LOCKED. Follow the exact timestamps, recipes, on-screen tags, camera motion, and SFX cues defined in the brief JSON.';
+
+  if (isMaster) {
+    return [
+      '# **PIPELINE POWERED BY AvEsLuTion**',
+      '',
+      'I have attached a self-contained **AvEsLuTion Master Cinema** ZIP bundle containing the full Original Skill Pack + my project brief:',
+      `- Master Brief JSON (\`aveslution_${slug}_brief.json\`)`,
+      '- Full Audio & Vintage Film Cues (`cues.json` — includes `whoosh`, `type`, `thud`, `shot`, `scratch`, `film`, `engine`, `tension`)',
+      `- Voiceover (${hasAudio ? `\`${project.voFilename}\`` : '`vo_script_for_AvEsLution_Voice.txt` — script only'})`,
+      '- Full Original Skill Pack (`aveslution-documentary/SKILL.md`, `references/style-guide.md`, `references/engine-guide.md`, `scripts/board_engine.py`, `scripts/vintage_engine.py`, `scripts/sound_bed.py`, `scripts/align_timing.py`, `scripts/splice.sh`, `scripts/mix_and_mux.sh`)',
+      '',
+      beatDirection,
+      '',
+      'PRODUCTION INSTRUCTIONS (FOLLOW `aveslution-documentary/SKILL.md` STRICTLY):',
+      '1. Unzip the archive and read `aveslution-documentary/SKILL.md`, `references/style-guide.md`, and `references/engine-guide.md`.',
+      '2. Gather or generate authentic archival photos/documents/map images (reusing any files already inside `assets/beat_NN.*`) and align sentence timings with `scripts/align_timing.py` if voiceover audio is attached.',
+      '3. Draw a numbered coordinate grid (`map_grid.jpg`) over any map background and customize `scripts/board_engine.py` (`5000x4100` continuous camera world, zero hard cuts, single red `#d0312d` meaning rule, `card_anchor()`, `make_paper_tracked()`, `text_underline_world()`, `text_circle_world()`).',
+      '4. Run `python3 board_engine.py stills t1,t2,...` to build a visual QC contact sheet and verify every red string, underline, circle, stamp, and mono tag has zero drift or overlap.',
+      project.includeVintageInsert
+        ? '5. Build the dramatic turning-point sequence in `scripts/vintage_engine.py` (12 fps boiling-ink sepia map -> side-view action -> 30 fps impact flash -> double-bordered intertitle -> iris wipes) and splice via `scripts/splice.sh`.'
+        : '5. Render the full continuous evidence-board video (Vintage 2D insert disabled for this episode).',
+      '6. Synthesize full audio via `python3 sound_bed.py cues.json bed.wav` and mix/mux to `-14 LUFS` H.264/AAC (CRF 24) via `scripts/mix_and_mux.sh`.',
+      '',
+      `Project: ${project.title} | ${project.aspect} (${fmt.res} @ 30fps) | ${project.duration}s | ${project.beats.length} beats`,
+      '',
+      '```json',
+      JSON.stringify(buildBrief(project), null, 2),
+      '```',
+    ].join('\n');
+  }
+
   return [
-    `Start line 1 with: # **PIPELINE POWERED BY ${BRAND_NAME}**`,
+    '# **PIPELINE POWERED BY AvEsLuTion**',
     '',
-    'I have attached a self-contained AvEsLuTion ZIP render bundle containing:',
+    'I have attached a self-contained AvEsLuTion Quick Board ZIP render bundle containing:',
     `- Master Brief JSON (\`aveslution_${slug}_brief.json\`)`,
     '- Audio & SFX Cues (`cues.json`)',
     `- Voiceover (${hasAudio ? `\`${project.voFilename}\`` : '`vo_script_for_AvEsLution_Voice.txt` — script only'})`,
     '- Runnable Python/FFmpeg scripts (`render_all.py` and `sound_bed.py`)',
+    '',
+    beatDirection,
     '',
     'INSTRUCTIONS:',
     '1. If you have Python/FFmpeg execution (Gemini Task / Code Interpreter), unzip the attached archive, optionally generate cohesive archival documentary stills into `assets/beat_01.png` ... `assets/beat_NN.png`, and run `python3 render_all.py` to produce and return the finished MP4.',
@@ -1009,16 +1257,21 @@ export function buildMasterPrompt(project: DocumentaryProject, hasAudio: boolean
 export function buildBundleManifest(
   project: DocumentaryProject,
   loadedAudioBytes: Uint8Array | null,
+  beatImages?: Record<number, BeatImageAsset>,
 ): BundleFileEntry[] {
   const slug = slugify(project.title);
   const enc = new TextEncoder();
   const hasAudio = Boolean(loadedAudioBytes && loadedAudioBytes.length > 0);
+  const isMaster = project.productionEngine === 'master_cinema';
+  const beatImageEntries = beatImages
+    ? Object.values(beatImages)
+        .filter((asset) => asset && asset.bytes && asset.bytes.length > 0)
+        .sort((a, b) => a.beatIndex - b.beatIndex)
+    : [];
   const briefText = JSON.stringify(buildBrief(project), null, 2);
   const cuesText = JSON.stringify(buildCues(project), null, 2);
   const promptText = buildMasterPrompt(project, hasAudio);
-  const renderPy = buildRenderAllPy();
-  const soundPy = buildSoundBedPy();
-  const readmeText = buildReadmeTxt(project, hasAudio);
+  const readmeText = buildReadmeTxt(project, hasAudio, beatImageEntries.length);
 
   const audioEntry: BundleFileEntry = hasAudio
     ? {
@@ -1040,15 +1293,33 @@ export function buildBundleManifest(
 
   const textEntries: Array<{ name: string; role: string; data: string }> = [
     { name: `aveslution_${slug}_brief.json`, role: 'Master documentary brief & beat spec', data: briefText },
-    { name: 'cues.json', role: 'Synced whoosh, typewriter & thud SFX cues', data: cuesText },
+    { name: 'cues.json', role: 'Synced whoosh, typewriter, thud, shot & film cues', data: cuesText },
     { name: 'gemini_webchat_prompt.txt', role: 'Paste-ready prompt for Gemini Task / Chat', data: promptText },
   ];
 
-  const scriptEntries: Array<{ name: string; role: string; data: string }> = [
-    { name: 'render_all.py', role: 'Aspect-aware 1080p MP4 FFmpeg renderer', data: renderPy },
-    { name: 'sound_bed.py', role: 'Procedural documentary drone & SFX generator', data: soundPy },
-    { name: 'README_RENDER.txt', role: 'Quick-start local & Gemini Task render guide', data: readmeText },
-  ];
+  const engineEntries: Array<{ name: string; role: string; data: string }> = isMaster
+    ? [
+        ...ORIGINAL_SKILL_PACK_FILES.map((f) => ({
+          name: f.path,
+          role: f.role,
+          data: f.content,
+        })),
+        { name: 'README_RENDER.txt', role: 'Quick-start Master Cinema render guide', data: readmeText },
+      ]
+    : [
+        { name: 'render_all.py', role: 'Aspect-aware 1080p MP4 FFmpeg renderer', data: buildRenderAllPy() },
+        { name: 'sound_bed.py', role: 'Procedural documentary drone & SFX generator', data: buildSoundBedPy() },
+        { name: 'README_RENDER.txt', role: 'Quick-start local & Gemini Task render guide', data: readmeText },
+      ];
+
+  const packedBeatAssets: BundleFileEntry[] = beatImageEntries.map((asset) => ({
+    name: `assets/beat_${String(asset.beatIndex).padStart(2, '0')}.${asset.ext}`,
+    role: `Pinned archival visual for Beat #${asset.beatIndex}`,
+    data: asset.bytes,
+    sizeBytes: asset.bytes.length,
+    isBinary: true,
+    status: 'ready',
+  }));
 
   return [
     ...textEntries.map((e) => ({
@@ -1058,12 +1329,13 @@ export function buildBundleManifest(
       status: 'ready' as const,
     })),
     audioEntry,
-    ...scriptEntries.map((e) => ({
+    ...engineEntries.map((e) => ({
       ...e,
       sizeBytes: enc.encode(e.data).length,
       isBinary: false,
       status: 'ready' as const,
     })),
+    ...packedBeatAssets,
   ];
 }
 
@@ -1079,7 +1351,7 @@ export function buildReadinessChecks(
     {
       id: 'title',
       label: 'Documentary Title',
-      detail: project.title.trim() ? project.title.trim() : 'Missing title — enter one in Step 1.',
+      detail: project.title.trim() ? project.title.trim() : 'Missing title — select or enter one in Step 2.',
       status: project.title.trim() ? 'ok' : 'error',
     },
     {
@@ -1087,19 +1359,21 @@ export function buildReadinessChecks(
       label: 'Clean Voiceover Script',
       detail:
         words === 0
-          ? 'Script is empty — write or generate narration in Step 2.'
+          ? 'Script is empty — select a topic in Step 2 or draft narration in Step 3.'
           : issues.length > 0
-            ? `${issues.length} formatting issue(s) detected (${issues[0].label}). Clean in Step 2.`
+            ? `${issues.length} formatting issue(s) detected (${issues[0].label}). Clean in Step 3.`
             : `${words} clean words · ${pacing.message}`,
       status: words === 0 ? 'error' : issues.length > 0 || pacing.status !== 'optimal' ? 'warn' : 'ok',
     },
     {
       id: 'beats',
-      label: 'Synced Evidence-Board Beats',
+      label: 'Evidence-Board Beats & Direction',
       detail:
-        project.beats.length > 0
-          ? `${project.beats.length} beats spanning 0.0s – ${project.duration.toFixed(1)}s`
-          : 'No beats generated yet.',
+        project.beats.length === 0
+          ? 'No beats generated yet.'
+          : project.autoBeatsForGemini
+            ? `Autonomous Gemini Direction enabled (${project.beats.length} auto-timed fallback beats ready)`
+            : `${project.beats.length} manual beats spanning 0.0s – ${project.duration.toFixed(1)}s`,
       status: project.beats.length > 0 ? 'ok' : 'error',
     },
     {
@@ -1107,7 +1381,7 @@ export function buildReadinessChecks(
       label: 'Voiceover Audio Track',
       detail: hasAudio
         ? `${project.voFilename} attached and synced to ${project.duration.toFixed(1)}s`
-        : 'Optional: generate TTS or drop vo.mp3 in Step 2 to bundle audio directly.',
+        : 'Optional: generate TTS or drop vo.mp3 in Step 3 to bundle audio directly.',
       status: hasAudio ? 'ok' : 'warn',
     },
   ];

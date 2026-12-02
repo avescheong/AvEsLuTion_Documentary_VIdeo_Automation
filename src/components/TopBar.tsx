@@ -1,4 +1,4 @@
-import { Download } from 'lucide-react';
+import { Check, Download } from 'lucide-react';
 import type { StepId } from '../types/studio';
 
 interface TopBarProps {
@@ -6,22 +6,24 @@ interface TopBarProps {
   onSelectStep: (step: StepId) => void;
   onDownloadZip: () => void;
   canExport: boolean;
+  completedSteps?: Partial<Record<StepId, boolean>>;
 }
 
 const NAV_STEPS: Array<{ id: StepId; label: string }> = [
-  { id: 'step1', label: '1. Setup & Topic' },
-  { id: 'step2', label: '2. Voice & Beats' },
-  { id: 'step3', label: '3. Export' },
+  { id: 'step1', label: '1. Format' },
+  { id: 'step2', label: '2. Topic & AI Pack' },
+  { id: 'step3', label: '3. Voice & Beats' },
+  { id: 'step4', label: '4. Export' },
 ];
 
-export function TopBar({ activeStep, onSelectStep, onDownloadZip, canExport }: TopBarProps) {
+export function TopBar({ activeStep, onSelectStep, onDownloadZip, canExport, completedSteps }: TopBarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-[#0e1422]/95">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:gap-6 sm:px-6">
         <button
           type="button"
           onClick={() => onSelectStep('step1')}
-          className="flex shrink-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="flex min-w-0 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:gap-2.5 lg:shrink-0"
         >
           <svg
             className="h-7 w-7 shrink-0 rounded-md"
@@ -40,27 +42,33 @@ export function TopBar({ activeStep, onSelectStep, onDownloadZip, canExport }: T
               fill="#60a5fa"
             />
           </svg>
-          <span className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap dark:text-slate-100">
+          <span className="truncate font-display text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-100">
             AvEsLuTion Documentary Studio
           </span>
         </button>
 
-        <nav aria-label="Production workflow steps" className="hidden items-center gap-6 md:flex">
+        <nav aria-label="Production workflow steps" className="hidden items-center gap-5 md:flex">
           {NAV_STEPS.map((step) => {
             const isActive = activeStep === step.id;
+            const isDone = Boolean(completedSteps?.[step.id]) && !isActive;
             return (
               <button
                 key={step.id}
                 type="button"
                 aria-current={isActive ? 'step' : undefined}
                 onClick={() => onSelectStep(step.id)}
-                className={`whitespace-nowrap shrink-0 border-b-2 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 ${
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 border-b-2 py-1 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 ${
                   isActive
                     ? 'border-blue-600 text-slate-900 dark:border-blue-400 dark:text-white'
                     : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-100'
                 }`}
               >
-                {step.label}
+                {isDone && (
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                  </span>
+                )}
+                <span>{step.label}</span>
               </button>
             );
           })}
@@ -71,10 +79,11 @@ export function TopBar({ activeStep, onSelectStep, onDownloadZip, canExport }: T
             type="button"
             onClick={onDownloadZip}
             disabled={!canExport}
-            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:gap-2 sm:px-4"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Download Bundle
+            <span className="sm:hidden">Bundle</span>
+            <span className="hidden sm:inline">Download Bundle</span>
           </button>
         </div>
       </div>

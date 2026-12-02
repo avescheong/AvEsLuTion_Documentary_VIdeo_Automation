@@ -1,11 +1,11 @@
-import { FolderOpen, Moon, Plus, Sun, Volume2, VolumeX, Wifi, WifiOff } from 'lucide-react';
-import type { StepId } from '../types/studio';
+import { FolderOpen, Moon, Plus, SlidersHorizontal, Sun, Volume2, VolumeX, Zap } from 'lucide-react';
+import type { StepId, StudioMode } from '../types/studio';
 
 interface UtilityBarProps {
   activeStep: StepId;
   onSelectStep: (step: StepId) => void;
-  onlineMode: boolean;
-  onSetOnlineMode: (online: boolean) => void;
+  studioMode: StudioMode;
+  onSetStudioMode: (mode: StudioMode) => void;
   darkTheme: boolean;
   onSetDarkTheme: (dark: boolean) => void;
   soundEnabled: boolean;
@@ -16,16 +16,17 @@ interface UtilityBarProps {
 }
 
 const MOBILE_STEPS: Array<{ id: StepId; short: string }> = [
-  { id: 'step1', short: '1. Setup' },
-  { id: 'step2', short: '2. Voice' },
-  { id: 'step3', short: '3. Export' },
+  { id: 'step1', short: '1. Format' },
+  { id: 'step2', short: '2. Topic' },
+  { id: 'step3', short: '3. Voice' },
+  { id: 'step4', short: '4. Export' },
 ];
 
 export function UtilityBar({
   activeStep,
   onSelectStep,
-  onlineMode,
-  onSetOnlineMode,
+  studioMode,
+  onSetStudioMode,
   darkTheme,
   onSetDarkTheme,
   soundEnabled,
@@ -39,7 +40,7 @@ export function UtilityBar({
       {/* Mobile step switcher (hidden on md+ where top bar nav shows) */}
       <nav
         aria-label="Mobile workflow steps"
-        className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-white p-1 md:hidden dark:border-slate-800 dark:bg-[#0e1422]"
+        className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-white p-1 md:hidden dark:border-slate-800 dark:bg-[#0e1422]"
       >
         {MOBILE_STEPS.map((s) => {
           const active = activeStep === s.id;
@@ -49,7 +50,7 @@ export function UtilityBar({
               type="button"
               aria-current={active ? 'step' : undefined}
               onClick={() => onSelectStep(s.id)}
-              className={`rounded-md px-2 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
+              className={`rounded-md px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2 sm:text-xs ${
                 active
                   ? 'bg-blue-600 text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -98,34 +99,34 @@ export function UtilityBar({
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
-            aria-label="Studio connectivity mode"
+            aria-label="Studio workflow mode"
             className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-[#131b2c]"
           >
             <button
               type="button"
-              aria-pressed={onlineMode}
-              onClick={() => onSetOnlineMode(true)}
+              aria-pressed={studioMode === 'simple'}
+              onClick={() => onSetStudioMode('simple')}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${
-                onlineMode
+                studioMode === 'simple'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <Wifi className="h-3 w-3" aria-hidden="true" />
-              Online
+              <Zap className="h-3 w-3" aria-hidden="true" />
+              Simple
             </button>
             <button
               type="button"
-              aria-pressed={!onlineMode}
-              onClick={() => onSetOnlineMode(false)}
+              aria-pressed={studioMode === 'advanced'}
+              onClick={() => onSetStudioMode('advanced')}
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${
-                !onlineMode
+                studioMode === 'advanced'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <WifiOff className="h-3 w-3" aria-hidden="true" />
-              Offline
+              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+              Advanced
             </button>
           </div>
 

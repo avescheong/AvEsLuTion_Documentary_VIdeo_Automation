@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CURATED_TOPICS } from './data/curatedTopics';
 import { ProjectsDrawer } from './components/ProjectsDrawer';
-import { Step1Topic } from './components/Step1Topic';
+import { Step1Format } from './components/Step1Format';
+import { Step2Topic } from './components/Step2Topic';
 import { Step3VoiceBeats } from './components/Step3VoiceBeats';
 import { Step4Export } from './components/Step4Export';
 import { TopBar } from './components/TopBar';
 import { UtilityBar } from './components/UtilityBar';
 import type {
+  BeatImageAsset,
   BeatItem,
   DocumentaryProject,
   GroundingSource,
   StepId,
+  StudioMode,
   TopicOption,
 } from './types/studio';
 import {
@@ -27,6 +30,7 @@ import { buildZipBlob } from './utils/zip';
 const PROJECTS_STORAGE_KEY = 'aveslution_studio_v6_projects';
 const ACTIVE_ID_STORAGE_KEY = 'aveslution_studio_v6_active_id';
 const PREFS_STORAGE_KEY = 'aveslution_studio_v6_prefs';
+const TOPICS_STORAGE_KEY = 'aveslution_studio_v6_topics';
 
 function loadSavedProjects(): DocumentaryProject[] {
   try {
@@ -34,7 +38,12 @@ function loadSavedProjects(): DocumentaryProject[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        return parsed.map((proj: DocumentaryProject) => ({
+          ...proj,
+          autoBeatsForGemini: typeof proj.autoBeatsForGemini === 'boolean' ? proj.autoBeatsForGemini : true,
+          productionEngine: proj.productionEngine === 'quick_board' ? 'quick_board' : 'master_cinema',
+          includeVintageInsert: typeof proj.includeVintageInsert === 'boolean' ? proj.includeVintageInsert : true,
+        }));
       }
     }
   } catch {
@@ -43,13 +52,13 @@ function loadSavedProjects(): DocumentaryProject[] {
   return [createInitialProject()];
 }
 
-function loadPrefs(): { onlineMode: boolean; darkTheme: boolean; soundEnabled: boolean } {
+function loadPrefs(): { studioMode: StudioMode; darkTheme: boolean; soundEnabled: boolean } {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
-        onlineMode: typeof parsed.onlineMode === 'boolean' ? parsed.onlineMode : true,
+        studioMode: parsed.studioMode === 'advanced' ? 'advanced' : 'simple',
         darkTheme: typeof parsed.darkTheme === 'boolean' ? parsed.darkTheme : false,
         soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       };
@@ -57,7 +66,24 @@ function loadPrefs(): { onlineMode: boolean; darkTheme: boolean; soundEnabled: b
   } catch {
     // Default preferences
   }
-  return { onlineMode: true, darkTheme: false, soundEnabled: true };
+  return { studioMode: 'simple', darkTheme: false, soundEnabled: true };
+}
+
+function loadSavedTopics(): { topics: TopicOption[]; source: 'curated' | 'imported' | 'live' } {
+  try {
+    const raw = localStorage.getItem(TOPICS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed?.topics) && parsed.topics.length > 0) {
+        const source =
+          parsed.source === 'imported' || parsed.source === 'live' ? parsed.source : 'curated';
+        return { topics: parsed.topics, source };
+      }
+    }
+  } catch {
+    // Ignore corrupt storage
+  }
+  return { topics: CURATED_TOPICS, source: 'curated' };
 }
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -73,6 +99,8 @@ function downloadBlob(blob: Blob, filename: string) {
 
 export default function App() {
   const initialPrefs = useMemo(loadPrefs, []);
+  const initialTopics = useMemo(loadSavedTopics, []);
+
   const [projects, setProjects] = useState<DocumentaryProject[]>(loadSavedProjects);
   const [activeProjectId, setActiveProjectId] = useState<string>(() => {
     try {
@@ -85,17 +113,18 @@ export default function App() {
   });
 
   const [activeStep, setActiveStep] = useState<StepId>('step1');
-  const [onlineMode, setOnlineMode] = useState<boolean>(initialPrefs.onlineMode);
+  const [studioMode, setStudioMode] = useState<StudioMode>(initialPrefs.studioMode);
   const [darkTheme, setDarkTheme] = useState<boolean>(initialPrefs.darkTheme);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(initialPrefs.soundEnabled);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [importDrawerOpen, setImportDrawerOpen] = useState(false);
 
-  const [topics, setTopics] = useState<TopicOption[]>(CURATED_TOPICS);
+  const [topics, setTopics] = useState<TopicOption[]>(initialTopics.topics);
+  const [topicsSource, setTopicsSource] = useState<'curated' | 'imported' | 'live'>(initialTopics.source);
   const [groundingSources, setGroundingSources] = useState<GroundingSource[]>([]);
 
-  // Per-project in-memory audio buffers (binary audio isn't stored in localStorage)
+  // Per-project in-memory audio buffers & beat image assets (binary data isn't stored in localStorage)
   const [audioMap, setAudioMap] = useState<Record<string, { bytes: Uint8Array; url: string }>>({});
+  const [beatImagesMap, setBeatImagesMap] = useState<Record<string, Record<number, BeatImageAsset>>>({});
   const [toastMsg, setToastMsg] = useState<string>('');
   const toastTimerRef = useRef<number | null>(null);
 
@@ -105,13 +134,24 @@ export default function App() {
 
   const activeAudio = audioMap[activeProject.id] || null;
   const loadedAudioBytes = activeAudio?.bytes ?? null;
+  const activeBeatImages = beatImagesMap[activeProject.id] || {};
 
   const manifest = useMemo(
-    () => buildBundleManifest(activeProject, loadedAudioBytes),
-    [activeProject, loadedAudioBytes],
+    () => buildBundleManifest(activeProject, loadedAudioBytes, activeBeatImages),
+    [activeProject, loadedAudioBytes, activeBeatImages],
   );
 
   const canExport = Boolean(activeProject.title.trim() && activeProject.voScript.trim() && activeProject.beats.length > 0);
+
+  const completedSteps = useMemo<Partial<Record<StepId, boolean>>>(
+    () => ({
+      step1: true,
+      step2: Boolean(activeProject.title.trim()),
+      step3: Boolean(activeProject.voScript.trim()),
+      step4: canExport,
+    }),
+    [activeProject.title, activeProject.voScript, canExport],
+  );
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -138,12 +178,23 @@ export default function App() {
     try {
       localStorage.setItem(
         PREFS_STORAGE_KEY,
-        JSON.stringify({ onlineMode, darkTheme, soundEnabled }),
+        JSON.stringify({ studioMode, darkTheme, soundEnabled }),
       );
     } catch {
       // Ignore
     }
-  }, [onlineMode, darkTheme, soundEnabled]);
+  }, [studioMode, darkTheme, soundEnabled]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        TOPICS_STORAGE_KEY,
+        JSON.stringify({ topics, source: topicsSource }),
+      );
+    } catch {
+      // Ignore
+    }
+  }, [topics, topicsSource]);
 
   // Subtle typewriter sound on text inputs
   useEffect(() => {
@@ -204,7 +255,6 @@ export default function App() {
           title: topic.title,
           subtitle: topic.subtitle,
           category: topic.category,
-          surface: topic.surface,
           premise: topic.premise,
           voScript: nextScript,
           scriptManuallyEdited: replaceScript ? false : activeProject.scriptManuallyEdited,
@@ -217,27 +267,74 @@ export default function App() {
     [activeProject.scriptManuallyEdited, activeProject.voScript, soundEnabled, showToast, updateActiveProject],
   );
 
+  const handleAttachBeatImage = useCallback(
+    (beatIndex: number, file: File) => {
+      const extMatch = file.name.toLowerCase().match(/\.(png|jpe?g|webp)$/);
+      const ext = extMatch ? extMatch[1].replace('jpeg', 'jpg') : 'png';
+      const url = URL.createObjectURL(file);
+      file
+        .arrayBuffer()
+        .then((buf) => {
+          const bytes = new Uint8Array(buf);
+          setBeatImagesMap((prev) => {
+            const projMap = prev[activeProject.id] || {};
+            const old = projMap[beatIndex];
+            if (old?.url) URL.revokeObjectURL(old.url);
+            return {
+              ...prev,
+              [activeProject.id]: {
+                ...projMap,
+                [beatIndex]: { beatIndex, filename: file.name, ext, bytes, url },
+              },
+            };
+          });
+          showToast(`Pinned ${file.name} to Beat #${beatIndex} (included in Export ZIP).`);
+        })
+        .catch(() => {
+          URL.revokeObjectURL(url);
+          showToast('Could not read image file.');
+        });
+    },
+    [activeProject.id, showToast],
+  );
+
+  const handleRemoveBeatImage = useCallback(
+    (beatIndex: number) => {
+      setBeatImagesMap((prev) => {
+        const projMap = prev[activeProject.id];
+        if (!projMap || !projMap[beatIndex]) return prev;
+        URL.revokeObjectURL(projMap[beatIndex].url);
+        const nextProjMap = { ...projMap };
+        delete nextProjMap[beatIndex];
+        return { ...prev, [activeProject.id]: nextProjMap };
+      });
+      showToast(`Removed pinned image from Beat #${beatIndex}.`);
+    },
+    [activeProject.id, showToast],
+  );
+
   const handleCopyText = useCallback(
     (text: string, message: string) => {
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(message);
+        } catch {
+          showToast('Could not access clipboard.');
+        }
+        document.body.removeChild(ta);
+      };
+
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard
-          .writeText(text)
-          .then(() => showToast(message))
-          .catch(() => {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-              document.execCommand('copy');
-              showToast(message);
-            } catch {
-              showToast('Could not access clipboard.');
-            }
-            document.body.removeChild(ta);
-          });
+        navigator.clipboard.writeText(text).then(() => showToast(message)).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
       }
     },
     [showToast],
@@ -245,7 +342,7 @@ export default function App() {
 
   const handleDownloadZip = useCallback(() => {
     if (!canExport) {
-      showToast('Add a title and narration script before downloading.');
+      showToast('Select a topic and narration script before downloading.');
       return;
     }
     const slug = slugify(activeProject.title);
@@ -281,6 +378,9 @@ export default function App() {
       voScript: '',
       beats: [],
       scriptManuallyEdited: false,
+      autoBeatsForGemini: true,
+      productionEngine: 'master_cinema',
+      includeVintageInsert: true,
     };
     setProjects((prev) => [blank, ...prev]);
     setActiveProjectId(id);
@@ -307,6 +407,24 @@ export default function App() {
 
   const handleDeleteProject = (id: string) => {
     if (projects.length <= 1) return;
+    setAudioMap((prev) => {
+      const entry = prev[id];
+      if (entry?.url) URL.revokeObjectURL(entry.url);
+      if (!entry) return prev;
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setBeatImagesMap((prev) => {
+      const projAssets = prev[id];
+      if (!projAssets) return prev;
+      for (const asset of Object.values(projAssets)) {
+        if (asset.url) URL.revokeObjectURL(asset.url);
+      }
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
     const remaining = projects.filter((p) => p.id !== id);
     setProjects(remaining);
     if (activeProject.id === id) {
@@ -322,16 +440,18 @@ export default function App() {
         onSelectStep={handleSelectStep}
         onDownloadZip={handleDownloadZip}
         canExport={canExport}
+        completedSteps={completedSteps}
       />
 
       <main className="mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-6">
         <UtilityBar
           activeStep={activeStep}
           onSelectStep={handleSelectStep}
-          onlineMode={onlineMode}
-          onSetOnlineMode={(v) => {
-            setOnlineMode(v);
+          studioMode={studioMode}
+          onSetStudioMode={(mode) => {
+            setStudioMode(mode);
             playPaperWhoosh(soundEnabled);
+            showToast(mode === 'simple' ? 'Switched to Simple Autopilot Mode.' : 'Switched to Advanced Director Mode.');
           }}
           darkTheme={darkTheme}
           onSetDarkTheme={(v) => {
@@ -363,44 +483,60 @@ export default function App() {
         />
 
         {activeStep === 'step1' && (
-          <Step1Topic
+          <Step1Format
             project={activeProject}
-            topics={topics}
-            sources={groundingSources}
-            onlineMode={onlineMode}
+            studioMode={studioMode}
             onUpdateProject={updateActiveProject}
-            onSelectTopic={handleSelectTopic}
-            onUpdateTitle={(title) => updateActiveProject({ title })}
-            onUpdatePremise={(premise) => updateActiveProject({ premise })}
-            onLiveTopicsLoaded={(liveTopics, liveSources) => {
-              setTopics(liveTopics);
-              setGroundingSources(liveSources);
-              showToast(`Loaded ${liveTopics.length} live documentary pitches.`);
-            }}
-            onCopyText={handleCopyText}
             onNextStep={() => handleSelectStep('step2')}
-            onJumpToStep3Import={() => {
-              setImportDrawerOpen(true);
-              handleSelectStep('step2');
-            }}
           />
         )}
 
         {activeStep === 'step2' && (
+          <Step2Topic
+            project={activeProject}
+            studioMode={studioMode}
+            topics={topics}
+            topicsSource={topicsSource}
+            sources={groundingSources}
+            onUpdateProject={updateActiveProject}
+            onSelectTopic={handleSelectTopic}
+            onImportTopicsPack={(nextTopics, source, nextSources) => {
+              setTopics(nextTopics);
+              setTopicsSource(source);
+              setGroundingSources(nextSources || []);
+              showToast(`Loaded ${nextTopics.length} topics into Local Topic Selection.`);
+            }}
+            onResetTopicsLibrary={() => {
+              setTopics(CURATED_TOPICS);
+              setTopicsSource('curated');
+              setGroundingSources([]);
+              showToast('Restored built-in curated topic library.');
+            }}
+            onCopyText={handleCopyText}
+            onGotoFormat={() => handleSelectStep('step1')}
+            onPrevStep={() => handleSelectStep('step1')}
+            onNextStep={() => handleSelectStep('step3')}
+          />
+        )}
+
+        {activeStep === 'step3' && (
           <Step3VoiceBeats
             project={activeProject}
-            onlineMode={onlineMode}
+            studioMode={studioMode}
             soundEnabled={soundEnabled}
             audioUrl={activeAudio?.url ?? null}
             hasAudio={Boolean(loadedAudioBytes)}
-            importDrawerOpen={importDrawerOpen}
-            onToggleImportDrawer={setImportDrawerOpen}
+            beatImages={activeBeatImages}
             onUpdateProject={updateActiveProject}
             onAudioLoaded={(bytes, filename, url, durationSec) => {
-              setAudioMap((prev) => ({
-                ...prev,
-                [activeProject.id]: { bytes, url },
-              }));
+              setAudioMap((prev) => {
+                const old = prev[activeProject.id];
+                if (old?.url && old.url !== url) URL.revokeObjectURL(old.url);
+                return {
+                  ...prev,
+                  [activeProject.id]: { bytes, url },
+                };
+              });
               updateActiveProject(
                 {
                   voFilename: filename,
@@ -410,6 +546,8 @@ export default function App() {
               );
               showToast(`Audio synced: ${filename}`);
             }}
+            onAttachBeatImage={handleAttachBeatImage}
+            onRemoveBeatImage={handleRemoveBeatImage}
             onUpdateBeats={(beats: BeatItem[]) => updateActiveProject({ beats }, false)}
             onResetBeats={() => {
               const fresh = rebuildBeatsFromScript(
@@ -429,16 +567,22 @@ export default function App() {
               showToast(msg);
             }}
             onCopyText={handleCopyText}
-            onPrevStep={() => handleSelectStep('step1')}
-            onNextStep={() => handleSelectStep('step3')}
+            onPrevStep={() => handleSelectStep('step2')}
+            onNextStep={() => handleSelectStep('step4')}
           />
         )}
 
-        {activeStep === 'step3' && (
+        {activeStep === 'step4' && (
           <Step4Export
             project={activeProject}
             manifest={manifest}
             hasAudio={Boolean(loadedAudioBytes)}
+            soundEnabled={soundEnabled}
+            beatImages={activeBeatImages}
+            onUpdateSurface={(surface) => updateActiveProject({ surface })}
+            onUpdateEngine={(productionEngine) => updateActiveProject({ productionEngine })}
+            onAttachBeatImage={handleAttachBeatImage}
+            onRemoveBeatImage={handleRemoveBeatImage}
             onDownloadZip={handleDownloadZip}
             onDownloadJsonOnly={handleDownloadJsonOnly}
             onCopyText={handleCopyText}

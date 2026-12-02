@@ -1,7 +1,14 @@
 export type AspectRatio = '16:9' | '9:16' | '1:1';
 
-export type CategoryId = 'mixed' | 'recent_news' | 'historical' | 'ufo';
-export type TopicCategory = 'recent_news' | 'historical' | 'ufo';
+export type ProductionEngine = 'master_cinema' | 'quick_board';
+
+export type TopicCategory =
+  | 'recent_news'
+  | 'malaysian_historical'
+  | 'biological_animal'
+  | 'historical'
+  | 'ufo';
+export type CategoryId = 'mixed' | TopicCategory;
 
 export type SurfaceId =
   | 'map_board'
@@ -22,7 +29,9 @@ export type BeatRecipe =
   | 'VINTAGE_2D_INSERT'
   | 'TITLE_GLITCH';
 
-export type StepId = 'step1' | 'step2' | 'step3';
+export type StepId = 'step1' | 'step2' | 'step3' | 'step4';
+
+export type StudioMode = 'simple' | 'advanced';
 
 export type BeatMotion = 'zoom_in' | 'zoom_out' | 'pan_left' | 'pan_right' | 'static';
 
@@ -51,6 +60,7 @@ export interface TopicOption {
   surface: SurfaceId;
   premise: string;
   starterScript?: string;
+  source?: 'curated' | 'imported' | 'live';
 }
 
 export interface GroundingSource {
@@ -73,6 +83,9 @@ export interface DocumentaryProject {
   voScript: string;
   beats: BeatItem[];
   scriptManuallyEdited: boolean;
+  autoBeatsForGemini: boolean;
+  productionEngine: ProductionEngine;
+  includeVintageInsert: boolean;
 }
 
 export interface ScriptLintIssue {
@@ -88,4 +101,12 @@ export interface BundleFileEntry {
   sizeBytes: number;
   isBinary: boolean;
   status: 'ready' | 'fallback';
+}
+
+export interface BeatImageAsset {
+  beatIndex: number;
+  filename: string;
+  ext: string;
+  bytes: Uint8Array;
+  url: string;
 }

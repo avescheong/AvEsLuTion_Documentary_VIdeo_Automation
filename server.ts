@@ -114,23 +114,31 @@ async function startServer() {
     });
   });
 
-  // Live documentary topic generation (with Google Search grounding for fresh news)
+  // Live documentary topic generation (6 recent topics + clean VO scripts)
   app.post('/api/topics', async (req, res) => {
     try {
       const category = typeof req.body?.category === 'string' ? req.body.category.trim() : 'mixed';
       const focus = typeof req.body?.focus === 'string' ? req.body.focus.trim().slice(0, 140) : '';
+      const durationSeconds = Math.max(15, Math.min(1800, Number(req.body?.durationSeconds) || 90));
+      const wpm = Math.max(90, Math.min(200, Number(req.body?.wpm) || 140));
+      const requestedSurface =
+        typeof req.body?.surface === 'string' && VALID_SURFACES.has(req.body.surface.trim().toLowerCase())
+          ? req.body.surface.trim().toLowerCase()
+          : 'map_board';
+      const targetWords = Math.max(40, Math.round((durationSeconds / 60) * wpm));
 
       const ai = createAiClient();
       const useSearch = category === 'mixed' || category === 'recent_news';
       const prompt = [
-        `Generate 10 compelling investigative documentary video topics for category="${category}"${focus ? ` focused on "${focus}"` : ''}.`,
-        'Return STRICT JSON ONLY (an array of 10 objects, no markdown commentary outside the JSON).',
+        `Generate 6 compelling, recent investigative documentary video topics for category="${category}"${focus ? ` focused on "${focus}"` : ''}.`,
+        'Return STRICT JSON ONLY (an array of 6 objects, no markdown commentary outside the JSON).',
         'Each object must have keys:',
         '- title: sharp documentary headline (6-12 words)',
         '- subtitle: 2-4 uppercase tagline words',
-        '- category: one of "recent_news" | "historical" | "ufo"',
-        '- surface: one of "map_board" | "paper_press" | "scrapbook_dossier" | "chalk_case_board" | "digital_coda"',
+        '- category: one of "recent_news" | "malaysian_historical" | "biological_animal" | "historical" | "ufo"',
+        `- surface: one of "map_board" | "paper_press" | "scrapbook_dossier" | "chalk_case_board" | "digital_coda" (prefer "${requestedSurface}" unless another clearly fits better)`,
         '- premise: 1 crisp sentence describing the documentary investigation angle.',
+        `- voScript: PURE continuous spoken narration calibrated to ~${targetWords} words (${durationSeconds} seconds at ${wpm} WPM), with ZERO timestamps, ZERO beat labels, ZERO parenthetical stage directions, and ZERO markdown.`,
       ].join('\n');
 
       const response = await withRetry(() =>
@@ -151,8 +159,9 @@ async function startServer() {
                       category: { type: Type.STRING },
                       surface: { type: Type.STRING },
                       premise: { type: Type.STRING },
+                      voScript: { type: Type.STRING },
                     },
-                    required: ['title', 'subtitle', 'category', 'surface', 'premise'],
+                    required: ['title', 'subtitle', 'category', 'surface', 'premise', 'voScript'],
                   },
                 },
               },
@@ -161,26 +170,41 @@ async function startServer() {
 
       const rawText = response.text ?? '[]';
       const parsed = extractJsonBlock(rawText);
-      if (!Array.isArray(parsed) || parsed.length === 0) {
+      const list = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === 'object' && Array.isArray((parsed as Record<string, unknown>).topics)
+          ? ((parsed as Record<string, unknown>).topics as unknown[])
+          : [];
+      if (list.length === 0) {
         return res.status(502).json({ error: 'Gemini returned an empty topic list. Please try again.' });
       }
 
-      const topics = parsed.slice(0, 10).map((item: Record<string, unknown>, idx: number) => {
+      const VALID_CATS = new Set([
+        'recent_news',
+        'malaysian_historical',
+        'biological_animal',
+        'historical',
+        'ufo',
+      ]);
+      const topics = list.slice(0, 6).map((rawItem: unknown, idx: number) => {
+        const item = (rawItem && typeof rawItem === 'object' ? rawItem : {}) as Record<string, unknown>;
         const rawCat = String(item.category || '').toLowerCase();
-        const safeCat =
-          rawCat === 'recent_news' || rawCat === 'historical' || rawCat === 'ufo'
-            ? rawCat
-            : category === 'recent_news' || category === 'historical' || category === 'ufo'
-              ? category
-              : 'recent_news';
+        const safeCat = VALID_CATS.has(rawCat)
+          ? rawCat
+          : VALID_CATS.has(category)
+            ? category
+            : 'recent_news';
         const rawSurf = String(item.surface || '').toLowerCase();
+        const starterScript = String(item.voScript || item.starterScript || '').trim();
         return {
-          id: `live-${Date.now()}-${idx}`,
+          id: `live-${Date.now()}-${idx + 1}`,
           title: String(item.title || `Documentary Pitch #${idx + 1}`).trim(),
           subtitle: String(item.subtitle || 'INVESTIGATION').trim().toUpperCase().slice(0, 32),
           category: safeCat,
-          surface: VALID_SURFACES.has(rawSurf) ? rawSurf : 'map_board',
+          surface: VALID_SURFACES.has(rawSurf) ? rawSurf : requestedSurface,
           premise: String(item.premise || '').trim(),
+          ...(starterScript ? { starterScript } : {}),
+          source: 'live',
         };
       });
 

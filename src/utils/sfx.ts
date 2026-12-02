@@ -129,6 +129,25 @@ export function playStampThud(enabled: boolean): void {
   osc.stop(now + 0.24);
 }
 
+export function playProjectorClatter(enabled: boolean, durationMs = 650): () => void {
+  const ctx = getAudioContext(enabled);
+  if (!ctx) return () => {};
+  const timers: number[] = [];
+  const intervalMs = 42; // ~24fps silent film projector cadence
+  const steps = Math.max(4, Math.floor(durationMs / intervalMs));
+
+  for (let i = 0; i < steps; i++) {
+    const id = window.setTimeout(() => {
+      playTypeClick(true, 0.045);
+    }, i * intervalMs);
+    timers.push(id);
+  }
+
+  return () => {
+    for (const id of timers) window.clearTimeout(id);
+  };
+}
+
 /**
  * Plays a realistic staggered mechanical typewriter burst synchronized with
  * optional character-by-character UI reveal callback, plus optional carriage bell.
@@ -195,9 +214,14 @@ export function playBeatSfxSequence(
 ): () => void {
   const timers: number[] = [];
   let cancelBurst: (() => void) | null = null;
+  let cancelProjector: (() => void) | null = null;
 
   if (beat.sfxWhoosh) {
     playPaperWhoosh(enabled);
+  }
+
+  if (beat.recipe === 'VINTAGE_2D_INSERT') {
+    cancelProjector = playProjectorClatter(enabled, 680);
   }
 
   const labelLen = Math.max(6, Math.min(32, (beat.label || 'TITLE').length));
@@ -232,5 +256,6 @@ export function playBeatSfxSequence(
   return () => {
     for (const id of timers) window.clearTimeout(id);
     cancelBurst?.();
+    cancelProjector?.();
   };
 }

@@ -1,7 +1,7 @@
 import type { AspectRatio, BeatRecipe, SurfaceId, TopicCategory, TopicOption, TtsVoiceName } from '../types/studio';
 
 export const BRAND_NAME = 'AvEsLuTion - Documentary Videos Template';
-export const VOICE_REPO_URL = 'https://github.com/avescheong/AvEsLution_Voice';
+export const VOICE_REPO_URL = 'https://avescheong.github.io/AvEsLution_Voice/';
 
 export const FORMAT_CONFIG: Record<
   AspectRatio,
@@ -20,68 +20,84 @@ export const DURATION_PRESETS: Array<{ seconds: number; label: string }> = [
   { seconds: 600, label: '10 min' },
 ];
 
+export type SurfacePattern = 'cartography' | 'broadsheet' | 'corkboard' | 'chalkboard' | 'cyber_hud';
+
 export const SURFACE_CONFIG: Record<
   SurfaceId,
   {
     name: string;
     description: string;
+    pattern: SurfacePattern;
     hex: string;
     gridHex: string;
     cardHex: string;
     inkHex: string;
     accentHex: string;
+    secondaryAccentHex: string;
+    cardDark?: boolean;
     bgr: [number, number, number];
   }
 > = {
   map_board: {
     name: 'Map Board',
-    description: 'Dark teal · Geopolitics & routes',
-    hex: '#16282a',
-    gridHex: '#243c3f',
-    cardHex: '#eae3d2',
-    inkHex: '#182226',
-    accentHex: '#d0312d',
-    bgr: [42, 40, 22],
+    description: 'Ocean navy · Maps, routes & geopolitics',
+    pattern: 'cartography',
+    hex: '#0e2a3b',
+    gridHex: '#1b465e',
+    cardHex: '#f4ecd8',
+    inkHex: '#102430',
+    accentHex: '#e11d48',
+    secondaryAccentHex: '#38bdf8',
+    bgr: [59, 42, 14],
   },
   paper_press: {
     name: 'Paper Press',
-    description: 'Cream grid · News & finance',
-    hex: '#dfd7c3',
-    gridHex: '#c8beaa',
-    cardHex: '#f8f4ea',
+    description: 'Newsprint cream · Journalism & finance',
+    pattern: 'broadsheet',
+    hex: '#e9e0ca',
+    gridHex: '#d0c4a8',
+    cardHex: '#fcfaf3',
     inkHex: '#18181b',
     accentHex: '#b91c1c',
-    bgr: [195, 215, 223],
+    secondaryAccentHex: '#475569',
+    bgr: [202, 224, 233],
   },
   scrapbook_dossier: {
     name: 'Scrapbook Dossier',
-    description: 'Charcoal · Biographies & espionage',
-    hex: '#1e2022',
-    gridHex: '#2d3135',
-    cardHex: '#ebe4d4',
-    inkHex: '#1a1a1a',
+    description: 'Warm corkboard · Mysteries & biographies',
+    pattern: 'corkboard',
+    hex: '#7c5838',
+    gridHex: '#69482c',
+    cardHex: '#f4e7c8',
+    inkHex: '#23180f',
     accentHex: '#dc2626',
-    bgr: [34, 32, 30],
+    secondaryAccentHex: '#d97706',
+    bgr: [56, 88, 124],
   },
   chalk_case_board: {
     name: 'Chalk Case Board',
-    description: 'Green-black · Crime & probes',
-    hex: '#16221c',
-    gridHex: '#23362d',
-    cardHex: '#e6dfd0',
-    inkHex: '#141e19',
-    accentHex: '#e11d48',
-    bgr: [28, 34, 22],
+    description: 'Slate green · Crime boards & cold cases',
+    pattern: 'chalkboard',
+    hex: '#1d3c2e',
+    gridHex: '#2b5441',
+    cardHex: '#eef2e6',
+    inkHex: '#13261d',
+    accentHex: '#f59e0b',
+    secondaryAccentHex: '#f43f5e',
+    bgr: [46, 60, 29],
   },
   digital_coda: {
     name: 'Digital Coda',
-    description: 'Obsidian · Tech & data trails',
-    hex: '#0a0c10',
-    gridHex: '#1b2230',
-    cardHex: '#e2e8f0',
-    inkHex: '#0f172a',
-    accentHex: '#3b82f6',
-    bgr: [16, 12, 10],
+    description: 'Cyber HUD · Tech, radar & data trails',
+    pattern: 'cyber_hud',
+    hex: '#070d1f',
+    gridHex: '#13274a',
+    cardHex: '#0f1d38',
+    inkHex: '#e2e8f0',
+    accentHex: '#06b6d4',
+    secondaryAccentHex: '#3b82f6',
+    cardDark: true,
+    bgr: [31, 13, 7],
   },
 };
 
@@ -108,7 +124,9 @@ export const BEAT_MOTIONS: Array<{ id: import('../types/studio').BeatMotion; lab
 
 export const CATEGORY_LABELS: Record<TopicCategory, string> = {
   recent_news: 'Recent News',
-  historical: 'Historical',
+  malaysian_historical: 'Malaysian Historical',
+  biological_animal: 'Biological & Animal',
+  historical: 'World Historical',
   ufo: 'UFO / UAP',
 };
 
@@ -148,6 +166,46 @@ export const CURATED_TOPICS: TopicOption[] = [
     premise: 'How a wrong turn at Latin Bridge turned a local political assassination into a global war.',
     starterScript:
       'How did the assassination of one man help plunge Europe into World War I? On June 28, 1914, Archduke Franz Ferdinand, heir to the throne of Austria-Hungary, arrived in Sarajevo with his wife, Sophie. By the end of the morning, both would be dead, and within weeks Europe would be heading toward war. During the royal visit, a first bomb attack failed along the riverfront. Later, route confusion stalled the archduke’s open car directly beside nineteen-year-old Gavrilo Princip at Latin Bridge. Two shots echoed across the street, triggering alliance treaties that reshaped the twentieth century forever.',
+  },
+  {
+    id: 'malacca-1511',
+    title: '1511: The Fall of Malacca & The Spice Trade Chokepoint',
+    subtitle: 'STRAIT OF MALACCA',
+    category: 'malaysian_historical',
+    surface: 'map_board',
+    premise: 'How Portuguese fleets targeted the single narrow maritime strait that controlled global spice wealth.',
+    starterScript:
+      'In the summer of 1511, eighteen Portuguese warships anchored off the river mouth of Malacca, the richest maritime crossroads in Southeast Asia. Whoever controlled this narrow strait taxed every shipment of cloves, nutmeg, silk, and tin moving between China and the Indian Ocean. Sultan Mahmud Shah defended the wooden bridge linking the royal palace to the trading quarters across the river. After an initial assault stalled against war elephants and poisoned arrows, Afonso de Albuquerque seized a towering Chinese junk to storm the bridge at high tide. Once the bridge fell, global maritime trade shifted from Asian sultanates to European empires for centuries.',
+  },
+  {
+    id: 'kuala-lumpur-1975-aia',
+    title: '1975 Kuala Lumpur: The AIA Building Hostage Crisis',
+    subtitle: 'NINTH FLOOR STANDOFF',
+    category: 'malaysian_historical',
+    surface: 'chalk_case_board',
+    premise: 'Reconstructing the tense 79-hour diplomatic standoff inside Jalan Ampang’s AIA Building.',
+    starterScript:
+      'On the morning of August fourth, 1975, armed militants slipped past security at the American International Assurance building on Jalan Ampang in Kuala Lumpur and seized the ninth floor. Inside, fifty-three hostages—including the American consul and Swedish chargé d’affaires—were held behind barricaded glass offices. Police sealed off the heart of the capital while Malaysian cabinet ministers coordinated nonstop negotiations across three continents. Over seventy-nine tense hours, diplomatic cables flew between Kuala Lumpur, Tokyo, and Tripoli to secure a safe exchange without bloodshed inside the tower. When a chartered jet finally lifted off from Subang Airport, every hostage walked out alive.',
+  },
+  {
+    id: 'malayan-tiger-belum',
+    title: 'The Malayan Tiger: Ghost of the Belum Rainforest',
+    subtitle: 'APEX CORRIDOR',
+    category: 'biological_animal',
+    surface: 'chalk_case_board',
+    premise: 'Camera-trap grids in Perak expose how fewer than 150 Malayan tigers navigate fragmented jungle corridors.',
+    starterScript:
+      'Deep inside the ancient dipterocarp canopy of Royal Belum in northern Malaysia, motion-triggered trail cameras capture one of the rarest silhouettes on Earth. Fewer than one hundred fifty Malayan tigers survive in the wild, patrolling dense ridge lines where highway viaducts slice across historic hunting grounds. Acoustic sensors hidden along mossy riverbanks track barking deer and wild boar—the critical prey base sustaining every female cub. When poachers string steel cable snares along hidden salt licks, a single loss ripples across an entire breeding valley. Conservation rangers now patrol these green corridors day and night to keep an apex predator from vanishing into myth.',
+  },
+  {
+    id: 'hydrothermal-hunters',
+    title: 'Deep-Sea Hydrothermal Hunters: Life Without Sunlight',
+    subtitle: 'ABYSSAL FIRE',
+    category: 'biological_animal',
+    surface: 'digital_coda',
+    premise: 'How blind shrimp and armored vent snails thrive beside 380-degree volcanic chimneys in total darkness.',
+    starterScript:
+      'Two thousand meters beneath the ocean surface, sunlight vanishes completely and crushing water pressure exceeds two hundred atmospheres. Yet clustered around superheated black smoker chimneys, dense colonies of blind shrimp and iron-plated snails thrive beside toxic plumes hotter than molten lead. Instead of photosynthesis, specialized bacteria inside their gills harvest hydrogen sulfide gas straight from Earth’s volcanic crust to manufacture food. Infrared cameras mounted on remotely operated submersibles reveal shrimp crowding millimeters from scalding mineral vents without boiling alive. Out in the pitch-black abyss, chemosynthesis rewrote biology’s rules for where complex life can begin.',
   },
   {
     id: 'export-control-probe',

@@ -81,7 +81,11 @@ export function BeatSheetStudio({
   const focusedBeat = useMemo(() => {
     return (
       project.beats.find((b) => b.id === focusedBeatId) ||
-      project.beats.find((b) => currentTime >= b.t_start && currentTime <= b.t_end) ||
+      project.beats.find(
+        (b, i) =>
+          currentTime >= b.t_start &&
+          (i === project.beats.length - 1 ? currentTime <= b.t_end : currentTime < b.t_end),
+      ) ||
       project.beats[0] ||
       null
     );
@@ -252,11 +256,13 @@ export function BeatSheetStudio({
               role="list"
               aria-label="Proportional beat pacing timeline"
             >
-              {project.beats.map((beat) => {
+              {project.beats.map((beat, idx) => {
                 const span = Math.max(0.4, beat.t_end - beat.t_start);
                 const pct = Math.max(6, (span / totalDuration) * 100);
                 const isFocused = focusedBeat?.id === beat.id;
-                const isAudioCurrent = currentTime >= beat.t_start && currentTime <= beat.t_end;
+                const isAudioCurrent =
+                  currentTime >= beat.t_start &&
+                  (idx === project.beats.length - 1 ? currentTime <= beat.t_end : currentTime < beat.t_end);
                 const accentBar = RECIPE_ACCENT[beat.recipe] || 'bg-blue-500';
                 return (
                   <button

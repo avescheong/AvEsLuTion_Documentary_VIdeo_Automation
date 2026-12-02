@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SURFACE_CONFIG, VOICE_REPO_URL } from '../data/curatedTopics';
 import {
   addCustomBeat,
   applySmartRecipeVariety,
+  buildBrief,
   buildBundleManifest,
   buildCues,
+  buildMasterPrompt,
   buildReadinessChecks,
   buildRenderAllPy,
   buildSoundBedPy,
@@ -19,6 +22,7 @@ import {
   lintVoScript,
   mergeBeatWithNext,
   moveBeat,
+  parseTopicPackPayload,
   rebuildBeatsFromScript,
   recalculateBeatTimings,
   splitBeatAt,
@@ -79,9 +83,28 @@ test('unpackVoPayload parses fenced JSON, nested brief JSON, and plain text', ()
   assert.equal(countWords(res2.patch.voScript || ''), 5);
 });
 
-test('buildBundleManifest lists all 7 files accurately and includes binary audio when provided', () => {
-  const proj = createInitialProject();
-  const manifestNoAudio = buildBundleManifest(proj, null);
+test('buildBundleManifest packs 14 core files for Master Cinema and 7 core files for Quick Board', () => {
+  const masterProj = createInitialProject();
+  assert.equal(masterProj.productionEngine, 'master_cinema');
+  const masterNoAudio = buildBundleManifest(masterProj, null);
+  assert.equal(masterNoAudio.length, 14);
+  assert.ok(masterNoAudio.some((f) => f.name === 'aveslution-documentary/SKILL.md'));
+  assert.ok(masterNoAudio.some((f) => f.name === 'aveslution-documentary/scripts/board_engine.py'));
+  assert.ok(masterNoAudio.some((f) => f.name === 'aveslution-documentary/scripts/vintage_engine.py'));
+  assert.ok(masterNoAudio.some((f) => f.name === 'aveslution-documentary/scripts/sound_bed.py'));
+  assert.ok(masterNoAudio.some((f) => f.name === 'aveslution-documentary/scripts/splice.sh'));
+  assert.ok(masterNoAudio.some((f) => f.name === 'aveslution-documentary/scripts/mix_and_mux.sh'));
+  assert.ok(masterNoAudio.some((f) => f.name === 'vo_script_for_AvEsLution_Voice.txt' && f.status === 'fallback'));
+
+  const masterPrompt = buildMasterPrompt(masterProj, false);
+  assert.ok(masterPrompt.startsWith('# **PIPELINE POWERED BY AvEsLuTion**'));
+  assert.ok(masterPrompt.includes('board_engine.py'));
+  assert.ok(masterPrompt.includes('vintage_engine.py'));
+  assert.ok(masterPrompt.includes('card_anchor'));
+  assert.ok(masterPrompt.includes('mix_and_mux.sh'));
+
+  const quickProj = { ...masterProj, productionEngine: 'quick_board' as const };
+  const manifestNoAudio = buildBundleManifest(quickProj, null);
   assert.equal(manifestNoAudio.length, 7);
   assert.ok(manifestNoAudio.some((f) => f.name === 'render_all.py'));
   assert.ok(manifestNoAudio.some((f) => f.name === 'sound_bed.py'));
@@ -89,19 +112,23 @@ test('buildBundleManifest lists all 7 files accurately and includes binary audio
   assert.ok(manifestNoAudio.some((f) => f.name === 'vo_script_for_AvEsLution_Voice.txt' && f.status === 'fallback'));
 
   const fakeWav = new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0]);
-  const manifestWithAudio = buildBundleManifest({ ...proj, voFilename: 'vo.wav' }, fakeWav);
+  const manifestWithAudio = buildBundleManifest({ ...quickProj, voFilename: 'vo.wav' }, fakeWav);
   assert.equal(manifestWithAudio.length, 7);
   assert.ok(manifestWithAudio.some((f) => f.name === 'vo.wav' && f.isBinary && f.sizeBytes === 8));
 
-  const checksWithAudio = buildReadinessChecks(proj, true);
+  const checksWithAudio = buildReadinessChecks(masterProj, true);
   assert.equal(checksWithAudio.find((c) => c.id === 'audio')?.status, 'ok');
 });
 
-test('buildCues reflects custom SFX thud toggles and render_all.py handles portrait wrapping & assets', () => {
+test('buildCues emits film, engine, scratch, and shot cues for Vintage 2D & Stamp beats', () => {
   const proj = createInitialProject();
   proj.beats[0].sfxThud = true;
   const cues = buildCues(proj);
   assert.ok(cues.thud.length >= 1);
+  assert.ok(cues.film.length >= 1);
+  assert.ok(cues.engine.length >= 1);
+  assert.ok(cues.shot.length >= 1);
+  assert.ok(cues.scratch.length >= 1);
 
   const py = buildRenderAllPy();
   assert.ok(py.includes('IS_PORTRAIT = H > W'));
@@ -109,7 +136,7 @@ test('buildCues reflects custom SFX thud toggles and render_all.py handles portr
   assert.ok(py.includes('assets'));
 });
 
-test('buildTopicsBridgePrompt captures Step 1 format, duration, WPM, surface, tagline, category, and focus', () => {
+test('buildTopicsBridgePrompt captures Page 1 format, duration, WPM, surface, tagline, category, and 6-topic pack schema', () => {
   const proj = {
     ...createInitialProject(),
     aspect: '9:16' as const,
@@ -119,13 +146,90 @@ test('buildTopicsBridgePrompt captures Step 1 format, duration, WPM, surface, ta
     subtitle: 'SILICON TRAIL',
   };
   const prompt = buildTopicsBridgePrompt(proj, 'recent_news', 'AI chips');
-  assert.ok(prompt.includes("aspect_ratio ('9:16')"));
+  assert.ok(prompt.includes("aspect_ratio '9:16'"));
   assert.ok(prompt.includes('1080x1920'));
-  assert.ok(prompt.includes('duration_seconds (180)'));
+  assert.ok(prompt.includes('duration_seconds 180'));
   assert.ok(prompt.includes('~450 words at 150 WPM'));
-  assert.ok(prompt.includes("surface ('paper_press')"));
+  assert.ok(prompt.includes("surface 'paper_press'"));
   assert.ok(prompt.includes('SILICON TRAIL'));
   assert.ok(prompt.includes('Category: recent_news, Focus: AI chips'));
+  assert.ok(prompt.includes('6 recent, high-retention investigative documentary topics'));
+  assert.ok(prompt.includes('aveslution_topics_pack.json'));
+});
+
+test('parseTopicPackPayload parses {topics:[...]}, top-level arrays, single objects, and cleans dirty voScripts', () => {
+  const wrapped = JSON.stringify({
+    topics: [
+      {
+        title: 'Topic One',
+        subtitle: 'TAG ONE',
+        category: 'recent_news',
+        surface: 'paper_press',
+        premise: 'First premise.',
+        voScript: '[00:00] BEAT 1: Clean narration **here** (pause).',
+      },
+      {
+        title: 'Topic Two',
+        subtitle: 'TAG TWO',
+        category: 'malaysian_historical',
+        surface: 'invalid_surface',
+        premise: 'Second premise.',
+        vo_script: 'Second clean voiceover.',
+      },
+      {
+        title: 'Topic Three',
+        subtitle: 'TAG THREE',
+        category: 'biological_animal',
+        surface: 'chalk_case_board',
+        premise: 'Third premise.',
+        voScript: 'Third clean voiceover.',
+      },
+    ],
+  });
+  const res1 = parseTopicPackPayload(`\`\`\`json\n${wrapped}\n\`\`\``, 'map_board');
+  assert.equal(res1.importedCount, 3);
+  assert.equal(res1.topics[0].starterScript, 'Clean narration here.');
+  assert.equal(res1.topics[0].surface, 'paper_press');
+  assert.equal(res1.topics[1].category, 'malaysian_historical');
+  assert.equal(res1.topics[1].surface, 'map_board');
+  assert.equal(res1.topics[1].starterScript, 'Second clean voiceover.');
+  assert.equal(res1.topics[2].category, 'biological_animal');
+  assert.equal(res1.topics[0].source, 'imported');
+
+  const arrRes = parseTopicPackPayload(
+    JSON.stringify([{ title: 'Array Story', premise: 'Angle', voScript: 'Spoken text.' }]),
+  );
+  assert.equal(arrRes.importedCount, 1);
+  assert.equal(arrRes.topics[0].title, 'Array Story');
+
+  const singleRes = parseTopicPackPayload(
+    JSON.stringify({ title: 'Single Story', voScript: 'Single voiceover.' }),
+  );
+  assert.equal(singleRes.importedCount, 1);
+  assert.equal(singleRes.topics[0].title, 'Single Story');
+
+  assert.throws(() => parseTopicPackPayload('{"topics":[]}'), /No valid topics/);
+});
+
+test('autoBeatsForGemini propagates to buildBrief, buildMasterPrompt, and buildReadinessChecks', () => {
+  const autoProj = createInitialProject();
+  assert.equal(autoProj.autoBeatsForGemini, true);
+  assert.equal(buildBrief(autoProj).evidence_board.autonomous_beat_direction, true);
+  assert.ok(buildMasterPrompt(autoProj, false).includes('Autonomous Gemini Direction is ENABLED'));
+  assert.ok(
+    buildReadinessChecks(autoProj, false)
+      .find((c) => c.id === 'beats')
+      ?.detail.includes('Autonomous Gemini Direction enabled'),
+  );
+
+  const manualProj = { ...autoProj, autoBeatsForGemini: false };
+  assert.equal(buildBrief(manualProj).evidence_board.autonomous_beat_direction, false);
+  assert.ok(buildMasterPrompt(manualProj, false).includes('Manual Beat Sheet LOCKED'));
+  assert.ok(
+    buildReadinessChecks(manualProj, false)
+      .find((c) => c.id === 'beats')
+      ?.detail.includes('manual beats'),
+  );
 });
 
 test('deriveBeatLabel builds concise documentary tags without filler prefixes', () => {
@@ -135,6 +239,36 @@ test('deriveBeatLabel builds concise documentary tags without filler prefixes', 
   assert.equal(tag2, 'LATE DECEMBER 1980');
   const tag3 = deriveBeatLabel('Security airmen reported strange lights near the forest in 1980.', 3);
   assert.equal(tag3, '1980 · SECURITY AIRMEN');
+  const tag4 = deriveBeatLabel('How did the assassination of one man help plunge Europe into World War I?', 1);
+  assert.ok(!tag4.includes('DID'));
+  assert.ok(!tag4.includes('ONE'));
+  assert.equal(tag4, 'ASSASSINATION PLUNGE EUROPE');
+});
+
+test('VOICE_REPO_URL points to live web app, surfaces are visually distinct, and manifest packs beat images', () => {
+  assert.equal(VOICE_REPO_URL, 'https://avescheong.github.io/AvEsLution_Voice/');
+
+  const proj = createInitialProject();
+  assert.equal(buildBrief(proj).voice_generator, 'https://avescheong.github.io/AvEsLution_Voice/');
+
+  const surfaceValues = Object.values(SURFACE_CONFIG);
+  assert.equal(new Set(surfaceValues.map((s) => s.hex)).size, surfaceValues.length);
+  assert.equal(new Set(surfaceValues.map((s) => s.pattern)).size, surfaceValues.length);
+
+  const py = buildRenderAllPy();
+  assert.ok(py.includes('PATTERN = str(surf_meta.get("pattern"'));
+  assert.ok(py.includes('card_hex'));
+
+  const fakeImg = new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]);
+  const manifestWithImg = buildBundleManifest(proj, null, {
+    1: { beatIndex: 1, filename: 'sarajevo.png', ext: 'png', bytes: fakeImg, url: 'blob:mock' },
+  });
+  assert.equal(manifestWithImg.length, 15);
+  assert.ok(
+    manifestWithImg.some(
+      (f) => f.name === 'assets/beat_01.png' && f.isBinary && f.sizeBytes === 8 && f.status === 'ready',
+    ),
+  );
 });
 
 test('split, merge, move, duplicate, add, and delete beats preserve continuous timings', () => {

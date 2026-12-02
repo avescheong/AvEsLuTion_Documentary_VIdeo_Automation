@@ -1,13 +1,37 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Copy, Download, FileCode2 } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Copy,
+  Download,
+  Eye,
+  EyeOff,
+  FileCode2,
+} from 'lucide-react';
 import { FORMAT_CONFIG, SURFACE_CONFIG } from '../data/curatedTopics';
-import type { BundleFileEntry, DocumentaryProject, StepId } from '../types/studio';
+import type {
+  BeatImageAsset,
+  BundleFileEntry,
+  DocumentaryProject,
+  ProductionEngine,
+  StepId,
+  SurfaceId,
+} from '../types/studio';
 import { buildReadinessChecks } from '../utils/documentary';
+import { LiveBoardPreview } from './LiveBoardPreview';
 
 interface Step4ExportProps {
   project: DocumentaryProject;
   manifest: BundleFileEntry[];
   hasAudio: boolean;
+  soundEnabled: boolean;
+  beatImages: Record<number, BeatImageAsset>;
+  onUpdateSurface: (surface: SurfaceId) => void;
+  onUpdateEngine: (engine: ProductionEngine) => void;
+  onAttachBeatImage: (beatIndex: number, file: File) => void;
+  onRemoveBeatImage: (beatIndex: number) => void;
   onDownloadZip: () => void;
   onDownloadJsonOnly: () => void;
   onCopyText: (text: string, message: string) => void;
@@ -24,6 +48,12 @@ export function Step4Export({
   project,
   manifest,
   hasAudio,
+  soundEnabled,
+  beatImages,
+  onUpdateSurface,
+  onUpdateEngine,
+  onAttachBeatImage,
+  onRemoveBeatImage,
   onDownloadZip,
   onDownloadJsonOnly,
   onCopyText,
@@ -31,6 +61,8 @@ export function Step4Export({
 }: Step4ExportProps) {
   const textFiles = useMemo(() => manifest.filter((m) => !m.isBinary), [manifest]);
   const [selectedFileName, setSelectedFileName] = useState<string>(() => textFiles[2]?.name || textFiles[0]?.name || '');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const beatImageCount = Object.keys(beatImages).length;
 
   const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
   const surface = SURFACE_CONFIG[project.surface] || SURFACE_CONFIG.map_board;
@@ -42,14 +74,43 @@ export function Step4Export({
   const promptFile = manifest.find((f) => f.name === 'gemini_webchat_prompt.txt');
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Primary Export Launchpad */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+      <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
           <div>
-            <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
-              03. Self-Contained Render Bundle · {manifest.length} Files · {formatBytes(totalBytes)}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
+                04. Self-Contained Render Bundle · {manifest.length} Files · {formatBytes(totalBytes)}
+              </p>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  project.productionEngine === 'master_cinema'
+                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                    : 'bg-slate-100 text-slate-700 dark:bg-[#131b2c] dark:text-slate-300'
+                }`}
+              >
+                {project.productionEngine === 'master_cinema'
+                  ? 'Master Cinema · Original Skill Pack'
+                  : 'Quick Board'}
+              </span>
+              <span
+                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                  project.autoBeatsForGemini
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-slate-100 text-slate-700 dark:bg-[#131b2c] dark:text-slate-300'
+                }`}
+              >
+                {project.autoBeatsForGemini
+                  ? 'Autonomous Gemini Direction'
+                  : `Manual Beat Sheet (${project.beats.length} beats)`}
+              </span>
+              {beatImageCount > 0 && (
+                <span className="rounded-full bg-blue-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                  +{beatImageCount} Beat Visual{beatImageCount === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
             <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {project.title || 'Untitled Documentary'}
             </h1>
@@ -83,6 +144,15 @@ export function Step4Export({
               <Copy className="h-4 w-4" aria-hidden="true" />
               Copy Gemini Prompt
             </button>
+
+            <button
+              type="button"
+              onClick={() => setPreviewOpen((o) => !o)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+            >
+              {previewOpen ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+              {previewOpen ? 'Hide Animatic' : 'Preview Final Animatic'}
+            </button>
           </div>
         </div>
 
@@ -93,7 +163,7 @@ export function Step4Export({
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {checks.map((chk) => {
-              const targetStep: StepId = chk.id === 'title' ? 'step1' : 'step2';
+              const targetStep: StepId = chk.id === 'title' ? 'step2' : 'step3';
               return (
                 <div
                   key={chk.id}
@@ -140,7 +210,7 @@ export function Step4Export({
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
             <table className="w-full border-collapse text-left text-xs" data-testid="bundle-manifest-table">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:bg-[#131b2c] dark:text-slate-400">
@@ -178,13 +248,36 @@ export function Step4Export({
           </div>
 
           <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-            <strong>How to render your 1080p MP4:</strong> Upload the downloaded <code className="font-mono">.zip</code> to <strong>Gemini Task / Agent Mode</strong> and paste the prompt, or unzip locally and run <code className="font-mono">python3 render_all.py</code> (drop optional archival images into <code className="font-mono">assets/beat_01.png</code>). On Windows, right-click the <code className="font-mono">.zip</code> → <em>Properties</em> → check <strong>Unblock</strong> before extracting.
+            {project.productionEngine === 'master_cinema' ? (
+              <>
+                <strong>How to render with Master Cinema (Original Skill Pack):</strong> Upload the downloaded <code className="font-mono">.zip</code> to <strong>Gemini Task / Agent Mode</strong> and paste <code className="font-mono">gemini_webchat_prompt.txt</code>. It will follow <code className="font-mono">aveslution-documentary/SKILL.md</code> to customize <code className="font-mono">board_engine.py</code> &amp; <code className="font-mono">vintage_engine.py</code>, run stills QC, splice the vintage insert, and mix via <code className="font-mono">sound_bed.py</code> + <code className="font-mono">mix_and_mux.sh</code>. On Windows, right-click the <code className="font-mono">.zip</code> → <em>Properties</em> → check <strong>Unblock</strong> before extracting.
+              </>
+            ) : (
+              <>
+                <strong>How to render your 1080p MP4:</strong> Upload the downloaded <code className="font-mono">.zip</code> to <strong>Gemini Task / Agent Mode</strong> and paste the prompt, or unzip locally and run <code className="font-mono">python3 render_all.py</code> (drop optional archival images into <code className="font-mono">assets/beat_01.png</code>). On Windows, right-click the <code className="font-mono">.zip</code> → <em>Properties</em> → check <strong>Unblock</strong> before extracting.
+              </>
+            )}
           </p>
         </div>
       </section>
 
+      {/* Optional Final Animatic Preview */}
+      {previewOpen && (
+        <LiveBoardPreview
+          project={project}
+          mode="animatic"
+          hasAudio={hasAudio}
+          soundEnabled={soundEnabled}
+          beatImages={beatImages}
+          onSelectSurface={onUpdateSurface}
+          onSelectEngine={onUpdateEngine}
+          onAttachBeatImage={onAttachBeatImage}
+          onRemoveBeatImage={onRemoveBeatImage}
+        />
+      )}
+
       {/* Tabbed Bundle File Inspector */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+      <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileCode2 className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
@@ -196,10 +289,10 @@ export function Step4Export({
             <button
               type="button"
               onClick={() => onCopyText(inspectedFile.data as string, `Copied ${inspectedFile.name}.`)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
             >
-              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              Copy {inspectedFile.name}
+              <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Copy {inspectedFile.name}</span>
             </button>
           )}
         </div>
@@ -207,7 +300,7 @@ export function Step4Export({
         <div
           role="tablist"
           aria-label="Bundle file inspector tabs"
-          className="mb-3 flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#131b2c]"
+          className="mb-3 flex max-w-full flex-wrap gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#131b2c]"
         >
           {textFiles.map((file) => {
             const active = inspectedFile?.name === file.name;
@@ -218,7 +311,7 @@ export function Step4Export({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedFileName(file.name)}
-                className={`rounded-md px-2.5 py-1.5 font-mono text-xs font-medium transition-colors ${
+                className={`max-w-full truncate rounded-md px-2.5 py-1.5 font-mono text-xs font-medium transition-colors ${
                   active
                     ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
                     : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
@@ -232,7 +325,7 @@ export function Step4Export({
 
         <pre
           data-testid="file-inspector-code"
-          className="max-h-[360px] overflow-auto rounded-lg bg-[#0a0f1d] p-4 font-mono text-xs leading-relaxed text-slate-200"
+          className="max-h-[360px] w-full max-w-full overflow-auto rounded-lg bg-[#0a0f1d] p-4 font-mono text-xs leading-relaxed text-slate-200"
         >
           {typeof inspectedFile?.data === 'string' ? inspectedFile.data : ''}
         </pre>
@@ -241,7 +334,7 @@ export function Step4Export({
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
-          onClick={() => onGotoStep('step2')}
+          onClick={() => onGotoStep('step3')}
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
