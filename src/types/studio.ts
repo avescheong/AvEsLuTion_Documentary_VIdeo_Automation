@@ -37,6 +37,28 @@ export type BeatMotion = 'zoom_in' | 'zoom_out' | 'pan_left' | 'pan_right' | 'st
 
 export type TtsVoiceName = 'Charon' | 'Kore' | 'Fenrir' | 'Puck' | 'Zephyr';
 
+export type FpsOption = 24 | 30 | 60;
+export type ExportQuality = 'master_crf18' | 'balanced_crf24' | 'draft_crf28';
+export type MotionIntensity = 'subtle' | 'documentary' | 'kinetic';
+export type FilmGrainLevel = 'off' | 'subtle' | 'heavy';
+export type VignetteLevel = 'off' | 'cinema' | 'deep';
+export type MusicMood = 'dark_tension' | 'newsroom_pulse' | 'archival_minimal' | 'silent';
+export type LoudnessTarget = -14 | -16;
+
+export interface AdvancedVideoSettings {
+  fps: FpsOption;
+  quality: ExportQuality;
+  motionIntensity: MotionIntensity;
+  cardTiltDeg: number;
+  filmGrain: FilmGrainLevel;
+  vignette: VignetteLevel;
+  accentOverride: string;
+  musicMood: MusicMood;
+  loudnessLufs: LoudnessTarget;
+  enableHeartbeat: boolean;
+  enableProjectorSfx: boolean;
+}
+
 export interface BeatItem {
   id: string;
   index: number;
@@ -86,6 +108,7 @@ export interface DocumentaryProject {
   autoBeatsForGemini: boolean;
   productionEngine: ProductionEngine;
   includeVintageInsert: boolean;
+  videoSettings: AdvancedVideoSettings;
 }
 
 export interface ScriptLintIssue {

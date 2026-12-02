@@ -15,6 +15,7 @@ import {
   cleanVoScript,
   countWords,
   createInitialProject,
+  DEFAULT_VIDEO_SETTINGS,
   deleteBeat,
   deriveBeatLabel,
   duplicateBeat,
@@ -320,5 +321,57 @@ test('applySmartRecipeVariety and buildCues emit typewriter + title_bell audio c
   assert.ok(soundPy.includes('title_bell'));
   assert.ok(soundPy.includes('jitter'));
 });
+
+test('custom Pro videoSettings propagate into brief, cues, render_all.py, and master prompt', () => {
+  const base = createInitialProject();
+  assert.deepEqual(base.videoSettings, DEFAULT_VIDEO_SETTINGS);
+
+  const customized = {
+    ...base,
+    subtitle: 'CLASSIFIED ARCHIVE',
+    videoSettings: {
+      fps: 60 as const,
+      quality: 'master_crf18' as const,
+      motionIntensity: 'kinetic' as const,
+      cardTiltDeg: 3.5,
+      filmGrain: 'heavy' as const,
+      vignette: 'deep' as const,
+      accentOverride: '#f59e0b',
+      musicMood: 'newsroom_pulse' as const,
+      loudnessLufs: -16 as const,
+      enableHeartbeat: false,
+      enableProjectorSfx: false,
+    },
+  };
+
+  const brief = buildBrief(customized);
+  assert.equal(brief.schema_version, '6.3.0');
+  assert.equal(brief.project.fps, 60);
+  assert.equal(brief.project.subtitle, 'CLASSIFIED ARCHIVE');
+  assert.equal(brief.render_settings.crf, 18);
+  assert.equal(brief.render_settings.motion_intensity, 'kinetic');
+  assert.equal(brief.render_settings.film_grain, 'heavy');
+  assert.equal(brief.render_settings.vignette, 'deep');
+  assert.equal(brief.render_settings.card_tilt_deg, 3.5);
+  assert.equal(brief.audio_mastering.music_mood, 'newsroom_pulse');
+  assert.equal(brief.audio_mastering.loudness_lufs, -16);
+  assert.equal(brief.evidence_board.accent_color_hex, '#f59e0b');
+
+  const cues = buildCues(customized);
+  assert.equal(cues.music_mood, 'newsroom_pulse');
+  assert.equal(cues.heartbeat, false);
+  assert.deepEqual(cues.film, []);
+
+  const prompt = buildMasterPrompt(customized, true);
+  assert.ok(prompt.includes('60fps'));
+  assert.ok(prompt.includes('CRF 18'));
+  assert.ok(prompt.includes('-16 LUFS'));
+  assert.ok(prompt.includes('newsroom_pulse'));
+
+  const py = buildRenderAllPy();
+  assert.ok(py.includes('brief.get("render_settings", {}).get("crf", 24)'));
+  assert.ok(py.includes('brief.get("audio_mastering", {}).get("loudness_lufs", -14)'));
+});
+
 
 

@@ -8,6 +8,7 @@ import {
   Copy,
   ExternalLink,
   FileUp,
+  Gauge,
   Loader2,
   Mic,
   Pencil,
@@ -74,7 +75,7 @@ export function Step3VoiceBeats({
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
-  // Built-in Gemini TTS controls
+  // Built-in Gemini TTS controls (Advanced mode)
   const [voiceName, setVoiceName] = useState<TtsVoiceName>('Charon');
   const [styleId, setStyleId] = useState(TTS_STYLES[0].id);
   const [synthesizing, setSynthesizing] = useState(false);
@@ -98,6 +99,24 @@ export function Step3VoiceBeats({
     [wordCount, project.duration, project.wpm],
   );
   const lintIssues = useMemo(() => lintVoScript(project.voScript), [project.voScript]);
+
+  const pacingPct = pacing.targetWords > 0 ? Math.min(130, Math.round((wordCount / pacing.targetWords) * 100)) : 0;
+  const pacingBadgeStyle =
+    pacing.status === 'optimal'
+      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+      : pacing.status === 'short'
+        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+        : pacing.status === 'long'
+          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+  const pacingBarColor =
+    pacing.status === 'optimal'
+      ? 'bg-emerald-500'
+      : pacing.status === 'short'
+        ? 'bg-amber-500'
+        : pacing.status === 'long'
+          ? 'bg-rose-500'
+          : 'bg-slate-400';
 
   const handleGenerateScript = async () => {
     if (!project.title.trim()) {
@@ -260,27 +279,30 @@ export function Step3VoiceBeats({
 
   return (
     <div className="space-y-6">
-      {/* Section 1: Selected Episode & Clean Voiceover Script (Directly Visible!) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
-          <div>
+      {/* Section 1: Selected Episode & Clean Voiceover Script */}
+      <section className="studio-card rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4 dark:border-slate-800">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">
-                03. Clean Voiceover Script · {fmt.label} · {project.duration}s · {surf.name}
-              </p>
+              <span className="rounded-full bg-blue-100 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">
+                Step 3 of 4
+              </span>
+              <span className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                {fmt.label} · {project.duration}s · {surf.name}
+              </span>
               <span
                 className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
                   project.productionEngine === 'master_cinema'
-                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
                     : 'bg-slate-100 text-slate-700 dark:bg-[#131b2c] dark:text-slate-300'
                 }`}
               >
                 {project.productionEngine === 'master_cinema'
                   ? 'Master Cinema · 14-File Skill Pack'
-                  : 'Quick Board · 7-File Lightweight'}
+                  : 'Quick Board · 7-File'}
               </span>
             </div>
-            <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {project.title || 'Untitled Documentary Episode'}
             </h1>
             {project.premise && (
@@ -293,7 +315,7 @@ export function Step3VoiceBeats({
               type="button"
               onClick={() => onCopyText(project.voScript || '', 'Copied clean script ready for voice generation.')}
               disabled={!project.voScript.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all hover:border-blue-500 hover:text-blue-600 disabled:opacity-45 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-400"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               Copy Clean Script
@@ -307,30 +329,39 @@ export function Step3VoiceBeats({
                   onCopyText(project.voScript, 'Copied script & opened AvEsLution_Voice web app.');
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:from-blue-700 hover:to-indigo-700"
             >
-              Copy & Open AvEsLution_Voice
+              Copy &amp; Open AvEsLution_Voice
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        {/* Script status bar */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-slate-800 dark:text-slate-200">
-              {wordCount} words
-            </span>
-            <span className="font-mono text-slate-500 dark:text-slate-400">· {pacing.message}</span>
-          </div>
+        {/* Script Pacing Bar (full visual gauge in Advanced mode, compact summary in Basic mode) */}
+        {studioMode === 'advanced' ? (
+          <div
+            data-testid="script-pacing-meter"
+            className="mb-3 rounded-xl border border-slate-200 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-[#131b2c]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <Gauge className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <span className="font-bold text-slate-900 dark:text-slate-100">
+                  {wordCount} words
+                </span>
+                <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                  / ~{pacing.targetWords} target @ {project.wpm} WPM ({pacing.estimatedSeconds}s est.)
+                </span>
+                <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${pacingBadgeStyle}`}>
+                  {pacing.status}
+                </span>
+              </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {studioMode === 'advanced' && (
               <button
                 type="button"
                 onClick={handleGenerateScript}
                 disabled={generatingScript}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-500 disabled:opacity-50 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 disabled:opacity-50 dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-200"
               >
                 {generatingScript ? (
                   <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
@@ -339,8 +370,29 @@ export function Step3VoiceBeats({
                 )}
                 {generatingScript ? 'Writing…' : 'Rewrite via Gemini API'}
               </button>
-            )}
-            {studioMode === 'simple' && project.voScript.trim() && (
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${pacingBarColor}`}
+                style={{ width: `${Math.min(100, Math.max(4, pacingPct))}%` }}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-slate-800 tabular-nums dark:bg-[#131b2c] dark:text-slate-200">
+                {wordCount} words · ~{pacing.estimatedSeconds}s narration
+              </span>
+              {lintIssues.length === 0 && wordCount > 0 && (
+                <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clean narration ready for voiceover
+                </span>
+              )}
+            </div>
+
+            {project.voScript.trim() && (
               <button
                 type="button"
                 onClick={() => setSimpleEditScript((e) => !e)}
@@ -351,14 +403,14 @@ export function Step3VoiceBeats({
               </button>
             )}
           </div>
-        </div>
+        )}
 
         {/* Linter warning */}
         {lintIssues.length > 0 && (
           <div
             role="alert"
             data-testid="script-lint-warning"
-            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
+            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200"
           >
             <div className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
@@ -373,7 +425,7 @@ export function Step3VoiceBeats({
                 onUpdateProject({ voScript: cleaned, scriptManuallyEdited: true }, true);
                 setTtsStatus('Cleaned timestamps, beat tags, and stage cues from narration script.');
               }}
-              className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
             >
               <Wand2 className="h-3 w-3" aria-hidden="true" />
               Clean Automatically
@@ -381,7 +433,7 @@ export function Step3VoiceBeats({
           </div>
         )}
 
-        {lintIssues.length === 0 && wordCount > 0 && (
+        {studioMode === 'advanced' && lintIssues.length === 0 && wordCount > 0 && (
           <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clean spoken narration verified — zero timestamps, beat tags, or stage cues.</span>
@@ -402,13 +454,13 @@ export function Step3VoiceBeats({
                 onUpdateProject({ voScript: e.target.value, scriptManuallyEdited: true }, true)
               }
               placeholder="Select a topic in Step 2 or paste clean spoken narration here…"
-              className="w-full rounded-lg border border-slate-300 bg-white p-3.5 font-mono text-xs leading-relaxed text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
+              className="w-full rounded-xl border border-slate-300 bg-white p-3.5 font-mono text-xs leading-relaxed text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
             />
           </div>
         ) : (
           <div
             data-testid="clean-script-display"
-            className="rounded-lg border border-slate-200 bg-slate-50/80 p-4 font-sans text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-[#131b2c]/70 dark:text-slate-200"
+            className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 font-sans text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-[#131b2c]/80 dark:text-slate-200"
           >
             {project.voScript}
           </div>
@@ -462,7 +514,7 @@ export function Step3VoiceBeats({
                     onClick={() => handleUnpackText(packText)}
                     className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                   >
-                    Unpack & Auto-Fill Project
+                    Unpack &amp; Auto-Fill Project
                   </button>
                   <button
                     type="button"
@@ -479,37 +531,30 @@ export function Step3VoiceBeats({
         )}
       </section>
 
-      {/* Section 2: Voiceover Audio Generation & Dropzone */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+      {/* Section 2: Voiceover Audio Track Dropzone (+ Gemini TTS in Advanced Mode) */}
+      <section className="studio-card rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
               Voiceover Audio Track
             </h2>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-              Synthesize directly with Gemini TTS or drop your <code className="font-mono">vo.mp3</code> / <code className="font-mono">vo.wav</code> from AvEsLution_Voice.
+              {studioMode === 'simple'
+                ? 'Generate voiceover in AvEsLution_Voice above, then drop your saved vo.mp3 or vo.wav file here.'
+                : 'Drop your local vo.mp3 / vo.wav below, or synthesize via built-in Gemini TTS when running the API server.'}
             </p>
           </div>
-          {studioMode === 'simple' && (
-            <button
-              type="button"
-              onClick={handleSynthesizeTts}
-              disabled={synthesizing || !project.voScript.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-45"
-            >
-              {synthesizing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : (
-                <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              {synthesizing ? 'Synthesizing…' : 'Auto-Generate Voiceover (Gemini TTS)'}
-            </button>
+          {hasAudio && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 font-mono text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Audio Synced · {project.duration.toFixed(1)}s
+            </span>
           )}
         </div>
 
-        {/* Full Voice Controls in Advanced Mode */}
+        {/* Full Gemini TTS Controls in Advanced Mode */}
         {studioMode === 'advanced' && (
-          <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-[#131b2c]">
+          <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-[#131b2c]">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div>
                 <label
@@ -557,7 +602,7 @@ export function Step3VoiceBeats({
                 <button
                   type="button"
                   onClick={handleSynthesizeTts}
-                  disabled={synthesizing}
+                  disabled={synthesizing || !project.voScript.trim()}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
                 >
                   {synthesizing ? (
@@ -598,13 +643,27 @@ export function Step3VoiceBeats({
             const f = e.dataTransfer.files?.[0];
             if (f) handleAudioFile(f);
           }}
-          className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-5 text-center transition-colors ${
+          className={`flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 text-center transition-all ${
             dragActive
               ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-              : 'border-slate-300 bg-slate-50 hover:border-blue-500 dark:border-slate-700 dark:bg-[#131b2c]'
+              : hasAudio
+                ? 'border-emerald-400 bg-emerald-50/60 hover:border-emerald-500 dark:border-emerald-700/80 dark:bg-emerald-950/20'
+                : 'border-slate-300 bg-slate-50 hover:border-blue-500 hover:bg-blue-50/30 dark:border-slate-700 dark:bg-[#131b2c] dark:hover:border-blue-500'
           }`}
         >
-          <Upload className="mb-1.5 h-5 w-5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <span
+            className={`mb-2 inline-flex h-10 w-10 items-center justify-center rounded-full ${
+              hasAudio
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300'
+                : 'bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400'
+            }`}
+          >
+            {hasAudio ? (
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Upload className="h-5 w-5" aria-hidden="true" />
+            )}
+          </span>
           <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             {hasAudio
               ? `Synced Audio: ${project.voFilename} (${project.duration.toFixed(1)}s)`
@@ -679,7 +738,7 @@ export function Step3VoiceBeats({
       />
 
       {/* Section 4: Autonomous Gemini Beat Direction Checkbox + Conditional BeatSheetStudio */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0e1422]">
+      <section className="studio-card rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-slate-800 dark:bg-[#0e1422]">
         <label
           htmlFor="chkAutoBeatsForGemini"
           className="flex cursor-pointer items-start gap-3"
@@ -695,22 +754,24 @@ export function Step3VoiceBeats({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
                 <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                Let Gemini autonomously direct beats, visuals & timing (Recommended)
+                {studioMode === 'simple'
+                  ? 'Let Gemini autonomously direct beats, visuals & timing (Recommended)'
+                  : 'Let Gemini autonomously direct beats, visuals & timing'}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
                   project.autoBeatsForGemini
                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                     : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
                 }`}
               >
-                {project.autoBeatsForGemini ? 'Autonomous Mode' : 'Manual Beat Editor'}
+                {project.autoBeatsForGemini ? 'Autonomous Director' : 'Manual Beat Sheet'}
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
               {project.autoBeatsForGemini
-                ? `Autonomous Director Active — Gemini will automatically plan beat transitions, visual recipes, and SFX from your voiceover (${project.beats.length} auto-timed fallback beats included). Uncheck to open the manual Editable Beat & Timing Sheet.`
-                : 'Manual Beat & Timing Sheet unlocked below. Edit beat durations, on-screen tags, recipes, camera motion, and SFX cues directly.'}
+                ? `Autonomous Director Active — Gemini plans beat transitions, visual recipes, and SFX from your voiceover (${project.beats.length} auto-timed fallback beats included). Uncheck to edit beats manually.`
+                : 'Manual Beat & Timing Sheet unlocked below. Edit beat durations, on-screen tags, visual recipes, camera motion, and SFX cues directly.'}
             </p>
           </div>
         </label>
@@ -728,19 +789,19 @@ export function Step3VoiceBeats({
         />
       )}
 
-      <div className="flex items-center justify-between pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
           onClick={onPrevStep}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back: Topic & AI Pack
+          Back: Topic &amp; AI Pack
         </button>
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-blue-700 hover:to-indigo-700"
         >
           Next: Export Bundle
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

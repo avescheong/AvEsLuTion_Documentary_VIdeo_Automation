@@ -8,6 +8,7 @@ import {
 } from '../data/curatedTopics';
 import { ORIGINAL_SKILL_PACK_FILES } from '../data/originalSkillPack';
 import type {
+  AdvancedVideoSettings,
   AspectRatio,
   BeatImageAsset,
   BeatItem,
@@ -168,7 +169,7 @@ export function evaluatePacing(
   const safeWpm = Math.max(80, Math.min(220, Number(wpm) || 140));
   const safeDur = Math.max(10, Number(durationSeconds) || 90);
   const targetWords = Math.max(1, Math.round((safeDur / 60) * safeWpm));
-  const estimatedSeconds = (wordCount / safeWpm) * 60;
+  const estimatedSeconds = Math.round((wordCount / safeWpm) * 60);
   const deltaWords = wordCount - targetWords;
 
   if (wordCount === 0) {
@@ -501,6 +502,20 @@ export function applySmartRecipeVariety(beats: BeatItem[]): BeatItem[] {
   });
 }
 
+export const DEFAULT_VIDEO_SETTINGS: AdvancedVideoSettings = {
+  fps: 30,
+  quality: 'balanced_crf24',
+  motionIntensity: 'documentary',
+  cardTiltDeg: 4,
+  filmGrain: 'subtle',
+  vignette: 'cinema',
+  accentOverride: '',
+  musicMood: 'dark_tension',
+  loudnessLufs: -14,
+  enableHeartbeat: true,
+  enableProjectorSfx: true,
+};
+
 export function createInitialProject(): DocumentaryProject {
   const starter = CURATED_TOPICS[0];
   const duration = 90;
@@ -523,6 +538,7 @@ export function createInitialProject(): DocumentaryProject {
     autoBeatsForGemini: true,
     productionEngine: 'master_cinema',
     includeVintageInsert: true,
+    videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
   };
 }
 
@@ -736,12 +752,16 @@ export function unpackVoPayload(rawInput: string): UnpackedVoResult {
 
 export function buildCues(project: DocumentaryProject) {
   const dur = Number(project.duration) || 90;
-  const vintageBeats = project.includeVintageInsert
-    ? project.beats.filter((b) => b.recipe === 'VINTAGE_2D_INSERT')
-    : [];
+  const vs = project.videoSettings || DEFAULT_VIDEO_SETTINGS;
+  const vintageBeats =
+    project.includeVintageInsert && vs.enableProjectorSfx
+      ? project.beats.filter((b) => b.recipe === 'VINTAGE_2D_INSERT')
+      : [];
 
   return {
     duration: dur,
+    music_mood: vs.musicMood,
+    heartbeat: vs.enableHeartbeat,
     whoosh: project.beats.filter((b) => b.sfxWhoosh).map((b) => b.t_start),
     type: project.beats
       .filter((b) => b.sfxType)
@@ -770,6 +790,8 @@ export function buildCues(project: DocumentaryProject) {
 export function buildBrief(project: DocumentaryProject) {
   const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
   const surf = SURFACE_CONFIG[project.surface] || SURFACE_CONFIG.map_board;
+  const vs = project.videoSettings || DEFAULT_VIDEO_SETTINGS;
+  const crf = vs.quality === 'master_crf18' ? 18 : vs.quality === 'draft_crf28' ? 28 : 24;
   const vintageBeat = project.includeVintageInsert
     ? project.beats.find((b) => b.recipe === 'VINTAGE_2D_INSERT')
     : undefined;
@@ -777,7 +799,7 @@ export function buildBrief(project: DocumentaryProject) {
   return {
     template_brand: BRAND_NAME,
     opening_banner: '# **PIPELINE POWERED BY AvEsLuTion**',
-    schema_version: '6.2.0',
+    schema_version: '6.3.0',
     production_engine: project.productionEngine,
     include_vintage_insert: project.includeVintageInsert,
     voice_generator: VOICE_REPO_URL,
@@ -787,10 +809,25 @@ export function buildBrief(project: DocumentaryProject) {
       category: project.category,
       aspect_ratio: project.aspect,
       resolution: fmt.res,
-      fps: 30,
+      fps: vs.fps,
       duration_seconds: Number(project.duration),
       target_wpm: project.wpm,
       premise: project.premise,
+    },
+    render_settings: {
+      fps: vs.fps,
+      crf,
+      quality_preset: vs.quality,
+      motion_intensity: vs.motionIntensity,
+      card_tilt_deg: vs.cardTiltDeg,
+      film_grain: vs.filmGrain,
+      vignette: vs.vignette,
+    },
+    audio_mastering: {
+      music_mood: vs.musicMood,
+      loudness_lufs: vs.loudnessLufs,
+      heartbeat_pulse: vs.enableHeartbeat,
+      projector_sfx: vs.enableProjectorSfx,
     },
     voiceover: {
       filename: project.voFilename || 'vo.mp3',
@@ -805,8 +842,8 @@ export function buildBrief(project: DocumentaryProject) {
               beat_index: vintageBeat.index,
               t_start: vintageBeat.t_start,
               t_end: vintageBeat.t_end,
-              start_frame: Math.round(vintageBeat.t_start * 30),
-              end_frame: Math.round(vintageBeat.t_end * 30),
+              start_frame: Math.round(vintageBeat.t_start * vs.fps),
+              end_frame: Math.round(vintageBeat.t_end * vs.fps),
             },
           }
         : {}),
@@ -820,7 +857,7 @@ export function buildBrief(project: DocumentaryProject) {
         card_dark: Boolean(surf.cardDark),
         bg_bgr: surf.bgr,
       },
-      accent_color_hex: surf.accentHex,
+      accent_color_hex: vs.accentOverride || surf.accentHex,
       beats: project.beats.map((b) => ({
         index: b.index,
         t_start: b.t_start,
@@ -1077,13 +1114,15 @@ export function buildRenderAllPy(): string {
     'ff.wait()',
     '',
     'out_mp4 = "aveslution_final_documentary.mp4"',
+    'crf = int(brief.get("render_settings", {}).get("crf", 24))',
+    'lufs = int(brief.get("audio_mastering", {}).get("loudness_lufs", -14))',
     'if os.path.exists(vo) and os.path.exists("bed.wav"):',
     '    subprocess.run([',
     '        "ffmpeg", "-y", "-loglevel", "error",',
     '        "-i", "silent_board.mp4", "-i", vo, "-i", "bed.wav",',
-    '        "-filter_complex", "[1:a]aresample=48000,asplit=2[v1][v2];[2:a]aformat=channel_layouts=mono[b];[b][v1]sidechaincompress=threshold=0.05:ratio=6:attack=20:release=300[bd];[bd][v2]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5[a]",',
+    '        "-filter_complex", f"[1:a]aresample=48000,asplit=2[v1][v2];[2:a]aformat=channel_layouts=mono[b];[b][v1]sidechaincompress=threshold=0.05:ratio=6:attack=20:release=300[bd];[bd][v2]amix=inputs=2:normalize=0,loudnorm=I={lufs}:TP=-1.5[a]",',
     '        "-map", "0:v", "-map", "[a]",',
-    '        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",',
+    '        "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p",',
     '        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out_mp4',
     '    ], check=True)',
     'elif os.path.exists("bed.wav"):',
@@ -1196,6 +1235,9 @@ export function buildTopicsBridgePrompt(
 export function buildMasterPrompt(project: DocumentaryProject, hasAudio: boolean): string {
   const fmt = FORMAT_CONFIG[project.aspect] || FORMAT_CONFIG['16:9'];
   const slug = slugify(project.title);
+  const vs = project.videoSettings || DEFAULT_VIDEO_SETTINGS;
+  const crf = vs.quality === 'master_crf18' ? 18 : vs.quality === 'draft_crf28' ? 28 : 24;
+  const proSpecs = `PRO RENDER SPECS: ${vs.fps}fps · CRF ${crf} · Motion=${vs.motionIntensity} · CardTilt=±${vs.cardTiltDeg}° · Grain=${vs.filmGrain} · Vignette=${vs.vignette} · Music=${vs.musicMood} · Loudness=${vs.loudnessLufs} LUFS${vs.accentOverride ? ` · Accent=${vs.accentOverride}` : ''}.`;
   const isMaster = project.productionEngine === 'master_cinema';
   const beatDirection = project.autoBeatsForGemini
     ? 'BEAT & VISUAL DIRECTION: Autonomous Gemini Direction is ENABLED. Design and refine visual recipes, beat cuts, archival stills, camera motion, and SFX cues autonomously to fit the voiceover script & audio (auto-timed fallback beats are included in the brief JSON).'
@@ -1211,6 +1253,7 @@ export function buildMasterPrompt(project: DocumentaryProject, hasAudio: boolean
       `- Voiceover (${hasAudio ? `\`${project.voFilename}\`` : '`vo_script_for_AvEsLution_Voice.txt` — script only'})`,
       '- Full Original Skill Pack (`aveslution-documentary/SKILL.md`, `references/style-guide.md`, `references/engine-guide.md`, `scripts/board_engine.py`, `scripts/vintage_engine.py`, `scripts/sound_bed.py`, `scripts/align_timing.py`, `scripts/splice.sh`, `scripts/mix_and_mux.sh`)',
       '',
+      proSpecs,
       beatDirection,
       '',
       'PRODUCTION INSTRUCTIONS (FOLLOW `aveslution-documentary/SKILL.md` STRICTLY):',
@@ -1221,9 +1264,9 @@ export function buildMasterPrompt(project: DocumentaryProject, hasAudio: boolean
       project.includeVintageInsert
         ? '5. Build the dramatic turning-point sequence in `scripts/vintage_engine.py` (12 fps boiling-ink sepia map -> side-view action -> 30 fps impact flash -> double-bordered intertitle -> iris wipes) and splice via `scripts/splice.sh`.'
         : '5. Render the full continuous evidence-board video (Vintage 2D insert disabled for this episode).',
-      '6. Synthesize full audio via `python3 sound_bed.py cues.json bed.wav` and mix/mux to `-14 LUFS` H.264/AAC (CRF 24) via `scripts/mix_and_mux.sh`.',
+      `6. Synthesize full audio via \`python3 sound_bed.py cues.json bed.wav\` and mix/mux to \`${vs.loudnessLufs} LUFS\` H.264/AAC (CRF ${crf}) via \`scripts/mix_and_mux.sh\`.`,
       '',
-      `Project: ${project.title} | ${project.aspect} (${fmt.res} @ 30fps) | ${project.duration}s | ${project.beats.length} beats`,
+      `Project: ${project.title} | ${project.aspect} (${fmt.res} @ ${vs.fps}fps) | ${project.duration}s | ${project.beats.length} beats`,
       '',
       '```json',
       JSON.stringify(buildBrief(project), null, 2),
@@ -1240,13 +1283,14 @@ export function buildMasterPrompt(project: DocumentaryProject, hasAudio: boolean
     `- Voiceover (${hasAudio ? `\`${project.voFilename}\`` : '`vo_script_for_AvEsLution_Voice.txt` — script only'})`,
     '- Runnable Python/FFmpeg scripts (`render_all.py` and `sound_bed.py`)',
     '',
+    proSpecs,
     beatDirection,
     '',
     'INSTRUCTIONS:',
     '1. If you have Python/FFmpeg execution (Gemini Task / Code Interpreter), unzip the attached archive, optionally generate cohesive archival documentary stills into `assets/beat_01.png` ... `assets/beat_NN.png`, and run `python3 render_all.py` to produce and return the finished MP4.',
     '2. If this chat cannot execute FFmpeg, generate cohesive archival documentary visuals for each beat below (named `beat_01.png`, `beat_02.png`, etc.) so I can drop them into `assets/` beside `render_all.py` locally.',
     '',
-    `Project: ${project.title} | ${project.aspect} (${fmt.res} @ 30fps) | ${project.duration}s | ${project.beats.length} beats`,
+    `Project: ${project.title} | ${project.aspect} (${fmt.res} @ ${vs.fps}fps) | ${project.duration}s | ${project.beats.length} beats`,
     '',
     '```json',
     JSON.stringify(buildBrief(project), null, 2),

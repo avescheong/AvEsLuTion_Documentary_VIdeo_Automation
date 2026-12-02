@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { CURATED_TOPICS } from './data/curatedTopics';
 import { ProjectsDrawer } from './components/ProjectsDrawer';
 import { Step1Format } from './components/Step1Format';
@@ -20,6 +21,7 @@ import {
   buildBrief,
   buildBundleManifest,
   createInitialProject,
+  DEFAULT_VIDEO_SETTINGS,
   rebuildBeatsFromScript,
   recalculateBeatTimings,
   slugify,
@@ -43,6 +45,7 @@ function loadSavedProjects(): DocumentaryProject[] {
           autoBeatsForGemini: typeof proj.autoBeatsForGemini === 'boolean' ? proj.autoBeatsForGemini : true,
           productionEngine: proj.productionEngine === 'quick_board' ? 'quick_board' : 'master_cinema',
           includeVintageInsert: typeof proj.includeVintageInsert === 'boolean' ? proj.includeVintageInsert : true,
+          videoSettings: { ...DEFAULT_VIDEO_SETTINGS, ...(proj.videoSettings || {}) },
         }));
       }
     }
@@ -113,6 +116,7 @@ export default function App() {
   });
 
   const [activeStep, setActiveStep] = useState<StepId>('step1');
+  const [visitedSteps, setVisitedSteps] = useState<StepId[]>(['step1']);
   const [studioMode, setStudioMode] = useState<StudioMode>(initialPrefs.studioMode);
   const [darkTheme, setDarkTheme] = useState<boolean>(initialPrefs.darkTheme);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(initialPrefs.soundEnabled);
@@ -145,12 +149,12 @@ export default function App() {
 
   const completedSteps = useMemo<Partial<Record<StepId, boolean>>>(
     () => ({
-      step1: true,
-      step2: Boolean(activeProject.title.trim()),
-      step3: Boolean(activeProject.voScript.trim()),
-      step4: canExport,
+      step1: visitedSteps.includes('step2') || activeStep !== 'step1',
+      step2: visitedSteps.includes('step2') && activeStep !== 'step2' && Boolean(activeProject.title.trim()),
+      step3: visitedSteps.includes('step3') && activeStep !== 'step3' && Boolean(activeProject.voScript.trim()),
+      step4: visitedSteps.includes('step4') && canExport,
     }),
-    [activeProject.title, activeProject.voScript, canExport],
+    [activeProject.title, activeProject.voScript, activeStep, canExport, visitedSteps],
   );
 
   const showToast = useCallback((msg: string) => {
@@ -240,6 +244,7 @@ export default function App() {
   const handleSelectStep = useCallback(
     (step: StepId) => {
       setActiveStep(step);
+      setVisitedSteps((prev) => (prev.includes(step) ? prev : [...prev, step]));
       playPaperWhoosh(soundEnabled);
     },
     [soundEnabled],
@@ -352,6 +357,24 @@ export default function App() {
     showToast(`Downloaded ${manifest.length}-file render bundle (.zip).`);
   }, [activeProject.title, canExport, manifest, showToast, soundEnabled]);
 
+  const handleDownloadAndCopyPrompt = useCallback(() => {
+    if (!canExport) {
+      showToast('Select a topic and narration script before exporting.');
+      return;
+    }
+    const slug = slugify(activeProject.title);
+    const blob = buildZipBlob(manifest.map((m) => ({ name: m.name, data: m.data })));
+    downloadBlob(blob, `aveslution_${slug}_bundle.zip`);
+    playPaperWhoosh(soundEnabled);
+
+    const promptEntry = manifest.find((m) => m.name === 'gemini_webchat_prompt.txt');
+    const promptText = typeof promptEntry?.data === 'string' ? promptEntry.data : '';
+    if (promptText && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(promptText).catch(() => {});
+    }
+    showToast(`Downloaded ${manifest.length}-file ZIP & copied Gemini prompt.`);
+  }, [activeProject.title, canExport, manifest, showToast, soundEnabled]);
+
   const handleDownloadJsonOnly = useCallback(() => {
     const slug = slugify(activeProject.title);
     const blob = new Blob([JSON.stringify(buildBrief(activeProject), null, 2)], {
@@ -381,6 +404,7 @@ export default function App() {
       autoBeatsForGemini: true,
       productionEngine: 'master_cinema',
       includeVintageInsert: true,
+      videoSettings: { ...DEFAULT_VIDEO_SETTINGS },
     };
     setProjects((prev) => [blank, ...prev]);
     setActiveProjectId(id);
@@ -434,7 +458,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100">
+    <div className="min-h-screen studio-backdrop text-slate-900 dark:text-slate-100">
       <TopBar
         activeStep={activeStep}
         onSelectStep={handleSelectStep}
@@ -575,6 +599,7 @@ export default function App() {
         {activeStep === 'step4' && (
           <Step4Export
             project={activeProject}
+            studioMode={studioMode}
             manifest={manifest}
             hasAudio={Boolean(loadedAudioBytes)}
             soundEnabled={soundEnabled}
@@ -584,6 +609,7 @@ export default function App() {
             onAttachBeatImage={handleAttachBeatImage}
             onRemoveBeatImage={handleRemoveBeatImage}
             onDownloadZip={handleDownloadZip}
+            onDownloadAndCopyPrompt={handleDownloadAndCopyPrompt}
             onDownloadJsonOnly={handleDownloadJsonOnly}
             onCopyText={handleCopyText}
             onGotoStep={handleSelectStep}
@@ -595,9 +621,12 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-5 bottom-5 z-50 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg dark:border-blue-500/50 dark:bg-blue-950"
+          className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
         >
-          {toastMsg}
+          <div className="flex max-w-md items-center gap-2 rounded-full border border-slate-700/90 bg-slate-900/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-md dark:border-blue-500/40 dark:bg-[#0f172a]/95">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            <span className="truncate">{toastMsg}</span>
+          </div>
         </div>
       )}
     </div>

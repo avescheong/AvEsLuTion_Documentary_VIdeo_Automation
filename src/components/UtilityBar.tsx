@@ -36,11 +36,11 @@ export function UtilityBar({
   onCreateNewProject,
 }: UtilityBarProps) {
   return (
-    <div className="mb-6 space-y-3">
-      {/* Mobile step switcher (hidden on md+ where top bar nav shows) */}
+    <div className="mb-5 space-y-2.5">
+      {/* Mobile step switcher (hidden on md+ where top bar stepper shows) */}
       <nav
         aria-label="Mobile workflow steps"
-        className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-white p-1 md:hidden dark:border-slate-800 dark:bg-[#0e1422]"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs md:hidden dark:border-slate-800 dark:bg-[#0e1422]"
       >
         {MOBILE_STEPS.map((s) => {
           const active = activeStep === s.id;
@@ -50,9 +50,9 @@ export function UtilityBar({
               type="button"
               aria-current={active ? 'step' : undefined}
               onClick={() => onSelectStep(s.id)}
-              className={`rounded-md px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition-colors sm:px-2 sm:text-xs ${
+              className={`rounded-lg px-1 py-2 text-[11px] font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 sm:px-2 sm:text-xs ${
                 active
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
@@ -62,41 +62,43 @@ export function UtilityBar({
         })}
       </nav>
 
-      {/* Workspace utility controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 pb-4 dark:border-slate-800">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Compact Commercial Control Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white/80 px-3 py-2 backdrop-blur-sm dark:border-slate-800/80 dark:bg-[#0e1422]/80">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={onToggleProjects}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#0e1422] dark:text-slate-200 dark:hover:border-slate-700"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 dark:border-slate-800 dark:bg-[#131b2c] dark:text-slate-200 dark:hover:border-slate-700"
           >
-            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            <FolderOpen className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             Drafts ({projectCount})
           </button>
           <button
             type="button"
             onClick={onCreateNewProject}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#0e1422] dark:text-slate-200 dark:hover:border-slate-700"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-white hover:text-slate-900 dark:border-slate-800 dark:bg-[#131b2c] dark:text-slate-200 dark:hover:border-slate-700"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             New Episode
           </button>
           <button
             type="button"
             aria-pressed={soundEnabled}
             onClick={onToggleSound}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#0e1422] dark:text-slate-200 dark:hover:border-slate-700"
+            title={soundEnabled ? 'Mute UI & preview SFX' : 'Enable UI & preview SFX'}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-[#131b2c] dark:text-slate-200"
           >
             {soundEnabled ? (
               <Volume2 className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             ) : (
               <VolumeX className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
             )}
-            {soundEnabled ? 'SFX On' : 'SFX Off'}
+            <span>{soundEnabled ? 'SFX' : 'Muted'}</span>
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Basic vs Advanced Workflow Mode Switch */}
           <div
             role="group"
             aria-label="Studio workflow mode"
@@ -106,22 +108,22 @@ export function UtilityBar({
               type="button"
               aria-pressed={studioMode === 'simple'}
               onClick={() => onSetStudioMode('simple')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
                 studioMode === 'simple'
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <Zap className="h-3 w-3" aria-hidden="true" />
-              Simple
+              <Zap className="h-3 w-3 text-amber-500" aria-hidden="true" />
+              Basic
             </button>
             <button
               type="button"
               aria-pressed={studioMode === 'advanced'}
               onClick={() => onSetStudioMode('advanced')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 ${
                 studioMode === 'advanced'
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
+                  ? 'bg-blue-600 text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
@@ -130,6 +132,7 @@ export function UtilityBar({
             </button>
           </div>
 
+          {/* Light vs Dark Theme Switch */}
           <div
             role="group"
             aria-label="Studio color theme"
@@ -139,27 +142,27 @@ export function UtilityBar({
               type="button"
               aria-pressed={!darkTheme}
               onClick={() => onSetDarkTheme(false)}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
                 !darkTheme
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <Sun className="h-3 w-3" aria-hidden="true" />
-              White
+              Light
             </button>
             <button
               type="button"
               aria-pressed={darkTheme}
               onClick={() => onSetDarkTheme(true)}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ${
+              className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all ${
                 darkTheme
                   ? 'bg-white text-slate-900 shadow-xs dark:bg-blue-600 dark:text-white'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               <Moon className="h-3 w-3" aria-hidden="true" />
-              Black
+              Dark
             </button>
           </div>
         </div>

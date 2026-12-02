@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardPaste,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
   FileUp,
@@ -19,6 +20,7 @@ import type {
   DocumentaryProject,
   GroundingSource,
   StudioMode,
+  TopicCategory,
   TopicOption,
 } from '../types/studio';
 import {
@@ -43,6 +45,14 @@ interface Step2TopicProps {
   onPrevStep: () => void;
   onNextStep: () => void;
 }
+
+const CATEGORY_BADGE_CLASS: Record<TopicCategory, string> = {
+  recent_news: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+  malaysian_historical: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+  biological_animal: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+  historical: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300',
+  ufo: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-300',
+};
 
 const SAMPLE_6_TOPICS_JSON = JSON.stringify(
   {
@@ -81,7 +91,7 @@ const SAMPLE_6_TOPICS_JSON = JSON.stringify(
         id: 'deep-sea-mining-claim',
         title: 'The Abyssal Rush: Mapping Seabed Mineral Concessions',
         subtitle: 'FOUR KILOMETERS DOWN',
-        category: 'recent_news',
+        category: 'biological_animal',
         surface: 'map_board',
         premise: 'Satellite vessel tracking exposes competing survey ships over Pacific polymetallic nodule fields.',
         voScript:
@@ -176,7 +186,7 @@ export function Step2Topic({
       `Copied 6-Topic Autonomous Prompt (${project.aspect} · ${project.duration}s · ~${pacing.targetWords}w).`,
     );
     setPackStatus(
-      `Prompt copied! Paste into Gemini Web Chat, copy the JSON response, and click "Paste from Clipboard & Import" below.`,
+      `Prompt copied! Paste into Gemini Chat, copy the JSON response, and click "Paste from Clipboard & Import" below.`,
     );
   };
 
@@ -273,7 +283,7 @@ export function Step2Topic({
   return (
     <div className="space-y-6">
       {/* Compact Page 1 Format Summary Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 dark:border-slate-800 dark:bg-[#0e1422]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-xs dark:border-slate-800 dark:bg-[#0e1422]">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold text-slate-500 dark:text-slate-400">Page 1 Format:</span>
           <span
@@ -309,26 +319,44 @@ export function Step2Topic({
         </button>
       </div>
 
-      {/* Section 1: Autonomous 6-Topic AI Prompt & JSON Pack Importer */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+      {/* Section 1: 3-Step Autonomous 6-Topic AI Pack & Importer */}
+      <section className="studio-card rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              02. Autonomous 6-Topic AI Pack & Topic Selection
+              02. Autonomous 6-Topic AI Pack &amp; Topic Selection
             </h1>
             <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-              Copy the autonomous prompt into Gemini or any AI chat to generate 6 recent topics + clean voiceover scripts in one JSON block, then import it below.
+              {studioMode === 'simple'
+                ? 'Pick a built-in story below right away, OR follow the 3-step AI Pack flow to pull 6 fresh topics with scripts.'
+                : 'Generate 6 recent topics with calibrated clean voiceover scripts via Gemini Chat or API, then import and select below.'}
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {/* Visual 3-Step AI Pack Strip */}
+        <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#131b2c]">
+            <span className="font-mono text-[10px] font-bold text-blue-600 dark:text-blue-400">STEP A · COPY</span>
+            <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">Copy Autonomous 6-Topic Prompt</div>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#131b2c]">
+            <span className="font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">STEP B · GEMINI</span>
+            <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">Paste in Gemini &amp; Copy JSON</div>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs dark:border-slate-800 dark:bg-[#131b2c]">
+            <span className="font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">STEP C · IMPORT</span>
+            <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">1-Click Paste Back Below</div>
+          </div>
+        </div>
+
+        <div className={`grid grid-cols-1 gap-4 ${studioMode === 'advanced' ? 'md:grid-cols-2' : ''}`}>
           <div>
             <label
               htmlFor="selCategory"
               className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
             >
-              Topic Category Track
+              Topic Category Track (Filters Cards &amp; AI Prompt)
             </label>
             <select
               id="selCategory"
@@ -339,35 +367,37 @@ export function Step2Topic({
               <option value="mixed">All Tracks (News · Malaysian History · Bio · World · UFO)</option>
               <option value="recent_news">Recent News Investigations</option>
               <option value="malaysian_historical">Malaysian Historical Documentaries</option>
-              <option value="biological_animal">Biological & Animal Documentaries</option>
+              <option value="biological_animal">Biological &amp; Animal Documentaries</option>
               <option value="historical">World Historical Documentaries</option>
               <option value="ufo">UFO / UAP Archives</option>
             </select>
           </div>
 
-          <div>
-            <label
-              htmlFor="inpFocus"
-              className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
-            >
-              Optional Focus / Niche Angle
-            </label>
-            <input
-              id="inpFocus"
-              type="text"
-              value={focusKeyword}
-              onChange={(e) => setFocusKeyword(e.target.value)}
-              placeholder="e.g. AI chips, subsea cables, maritime mystery"
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
-            />
-          </div>
+          {studioMode === 'advanced' && (
+            <div>
+              <label
+                htmlFor="inpFocus"
+                className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Optional Focus / Niche Angle
+              </label>
+              <input
+                id="inpFocus"
+                type="text"
+                value={focusKeyword}
+                onChange={(e) => setFocusKeyword(e.target.value)}
+                placeholder="e.g. AI chips, subsea cables, maritime mystery"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-[#090e1a] dark:text-slate-100"
+              />
+            </div>
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleCopyPrompt}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:from-blue-700 hover:to-indigo-700"
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             Copy Autonomous 6-Topic Prompt
@@ -379,34 +409,39 @@ export function Step2Topic({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
           >
-            Open Gemini Chat ↗
+            Open Gemini Chat
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
 
-          <button
-            type="button"
-            onClick={handleFetchLiveTopics}
-            disabled={loadingTopics}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 disabled:opacity-50 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
-          >
-            {loadingTopics ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {loadingTopics ? 'Generating 6 Topics…' : 'Fetch 6 Live Topics (API)'}
-          </button>
+          {studioMode === 'advanced' && (
+            <>
+              <button
+                type="button"
+                onClick={handleFetchLiveTopics}
+                disabled={loadingTopics}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-slate-400 disabled:opacity-50 dark:border-slate-700 dark:bg-[#131b2c] dark:text-slate-200"
+              >
+                {loadingTopics ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {loadingTopics ? 'Generating 6 Topics…' : 'Fetch 6 Live Topics (API)'}
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setPromptPreviewOpen((o) => !o)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400"
-          >
-            {promptPreviewOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            {promptPreviewOpen ? 'Hide Prompt' : 'Preview Prompt'}
-          </button>
+              <button
+                type="button"
+                onClick={() => setPromptPreviewOpen((o) => !o)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400"
+              >
+                {promptPreviewOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {promptPreviewOpen ? 'Hide Prompt' : 'Preview Prompt'}
+              </button>
+            </>
+          )}
         </div>
 
-        {promptPreviewOpen && (
+        {promptPreviewOpen && studioMode === 'advanced' && (
           <pre
             data-testid="prompt-preview-box"
             className="mt-3 max-h-56 overflow-auto rounded-lg bg-[#0a0f1d] p-3.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-slate-200"
@@ -415,7 +450,7 @@ export function Step2Topic({
           </pre>
         )}
 
-        {/* Always-Visible JSON Pack Importer */}
+        {/* JSON Pack Importer */}
         <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-[#131b2c]/70">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -423,16 +458,16 @@ export function Step2Topic({
                 Import 6-Topic JSON Pack from AI Chat
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Paste the JSON returned by Gemini to populate the 6 selectable topic cards below with clean voiceover scripts.
+                Paste the JSON returned by Gemini to populate 6 selectable topic cards below with clean scripts.
               </p>
             </div>
             <button
               type="button"
               onClick={handlePasteAndImport}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700"
             >
               <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-              Paste from Clipboard & Import
+              Paste from Clipboard &amp; Import
             </button>
           </div>
 
@@ -442,7 +477,7 @@ export function Step2Topic({
           <textarea
             ref={packTextareaRef}
             id="inpTopicPackJson"
-            rows={4}
+            rows={studioMode === 'simple' ? 2 : 4}
             value={packText}
             onChange={(e) => setPackText(e.target.value)}
             placeholder='Paste {"topics": [...]} JSON from Gemini or AI Chat here…'
@@ -475,25 +510,27 @@ export function Step2Topic({
             >
               Import 6-Topic JSON
             </button>
-            <button
-              type="button"
-              onClick={() => packFileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
-            >
-              <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-              Upload .json
-            </button>
             {studioMode === 'advanced' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPackText(SAMPLE_6_TOPICS_JSON);
-                  handleImportRawPack(SAMPLE_6_TOPICS_JSON);
-                }}
-                className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
-              >
-                Load Sample 6-Topic Pack
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => packFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-slate-400 dark:border-slate-700 dark:bg-[#0e1422] dark:text-slate-200"
+                >
+                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  Upload .json
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPackText(SAMPLE_6_TOPICS_JSON);
+                    handleImportRawPack(SAMPLE_6_TOPICS_JSON);
+                  }}
+                  className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  Load Sample 6-Topic Pack
+                </button>
+              </>
             )}
           </div>
 
@@ -546,8 +583,8 @@ export function Step2Topic({
         </div>
       </section>
 
-      {/* Section 2: Local Topic Selection Grid */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
+      {/* Section 2: Editorial Topic Selection Cards */}
+      <section className="studio-card rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-[#0e1422]">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -576,7 +613,7 @@ export function Step2Topic({
               )}
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Showing {filteredTopics.length} of {topics.length} stories · Click any topic card to load its title, surface, and clean voiceover script for Page 3.
+              Showing {filteredTopics.length} of {topics.length} stories · Click any story card to load its title &amp; clean voiceover script into Page 3.
             </p>
           </div>
 
@@ -598,7 +635,7 @@ export function Step2Topic({
 
         {/* Manual Episode Title & Premise only in Advanced mode */}
         {studioMode === 'advanced' && (
-          <div className="mb-5 grid grid-cols-1 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-2 dark:border-slate-800 dark:bg-[#131b2c]/70">
+          <div className="mb-5 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-2 dark:border-slate-800 dark:bg-[#131b2c]/70">
             <div>
               <label
                 htmlFor="inpTitle"
@@ -652,7 +689,7 @@ export function Step2Topic({
                 }}
                 className="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
               >
-                Load New Topic & Script
+                Load New Topic &amp; Script
               </button>
               <button
                 type="button"
@@ -690,18 +727,18 @@ export function Step2Topic({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="topic-grid">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2" data-testid="topic-grid">
             {filteredTopics.map((topic, idx) => {
               const selected = project.title === topic.title;
-              const topicSurf = SURFACE_CONFIG[topic.surface] || SURFACE_CONFIG.map_board;
               const scriptWords = countWords(topic.starterScript || '');
+              const estSeconds = scriptWords > 0 ? Math.round((scriptWords / Math.max(90, project.wpm)) * 60) : 0;
               return (
                 <div
                   key={topic.id}
-                  className={`flex flex-col justify-between rounded-lg border p-4 transition-colors ${
+                  className={`flex flex-col justify-between rounded-xl border p-4 transition-all ${
                     selected
-                      ? 'border-blue-600 bg-blue-50/70 dark:border-blue-500 dark:bg-blue-950/30'
-                      : 'border-slate-200 bg-slate-50/60 hover:border-blue-400 hover:bg-white dark:border-slate-800 dark:bg-[#131b2c]/70 dark:hover:border-blue-500/70 dark:hover:bg-[#162036]'
+                      ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600 shadow-sm dark:border-blue-500 dark:bg-blue-950/30 dark:ring-blue-500'
+                      : 'border-slate-200 bg-slate-50/60 hover:-translate-y-0.5 hover:border-blue-400 hover:bg-white hover:shadow-sm dark:border-slate-800 dark:bg-[#131b2c]/70 dark:hover:border-blue-500/70 dark:hover:bg-[#162036]'
                   }`}
                 >
                   <button
@@ -710,18 +747,16 @@ export function Step2Topic({
                     onClick={() => handleTopicCardClick(topic)}
                     className="w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                   >
-                    <div className="mb-1.5 flex w-full items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-blue-600 tabular-nums dark:text-blue-400">
-                        {String(idx + 1).padStart(2, '0')}
-                        <span
-                          className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
-                          style={{ backgroundColor: topicSurf.hex }}
-                          title={`Surface: ${topicSurf.name}`}
-                          aria-hidden="true"
-                        />
+                    <div className="mb-2 flex w-full items-center justify-between gap-2 text-xs">
+                      <span
+                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                          CATEGORY_BADGE_CLASS[topic.category]
+                        }`}
+                      >
+                        {String(idx + 1).padStart(2, '0')} · {CATEGORY_LABELS[topic.category]}
                       </span>
-                      <span className="truncate font-medium">
-                        {CATEGORY_LABELS[topic.category]} · {topic.subtitle}
+                      <span className="truncate font-mono text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        {topic.subtitle}
                       </span>
                     </div>
                     <div className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -733,26 +768,32 @@ export function Step2Topic({
                   </button>
 
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 pt-2.5 dark:border-slate-700/60">
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
                       {scriptWords > 0 ? (
                         <>
-                          <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                          ~{scriptWords}w clean script ready
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                          <span>
+                            ~{scriptWords}w (~{estSeconds}s) clean script
+                          </span>
                         </>
                       ) : (
                         'Premise only'
                       )}
                     </span>
 
-                    {selected && (
+                    {selected ? (
                       <button
                         type="button"
                         onClick={onNextStep}
-                        className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700"
+                        className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
                       >
-                        Continue to Voice & Script
+                        Continue to Voice &amp; Stage
                         <ArrowRight className="h-3 w-3" aria-hidden="true" />
                       </button>
+                    ) : (
+                      <span className="font-mono text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                        Select Story →
+                      </span>
                     )}
                   </div>
                 </div>
@@ -775,9 +816,9 @@ export function Step2Topic({
         <button
           type="button"
           onClick={onNextStep}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-blue-700 hover:to-indigo-700"
         >
-          Next: Voice & Script
+          Next: Voice &amp; Stage
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
