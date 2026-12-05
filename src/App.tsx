@@ -18,6 +18,7 @@ import type {
   TopicOption,
 } from './types/studio';
 import {
+  alignBeatsToPauseTimestamps,
   buildBrief,
   buildBundleManifest,
   createInitialProject,
@@ -521,6 +522,7 @@ export default function App() {
           <Step1Format
             project={activeProject}
             studioMode={studioMode}
+            hasAudio={Boolean(loadedAudioBytes)}
             onUpdateProject={updateActiveProject}
             onNextStep={() => handleSelectStep('step2')}
           />
@@ -563,7 +565,7 @@ export default function App() {
             hasAudio={Boolean(loadedAudioBytes)}
             beatImages={activeBeatImages}
             onUpdateProject={updateActiveProject}
-            onAudioLoaded={(bytes, filename, url, durationSec) => {
+            onAudioLoaded={(bytes, filename, url, durationSec, pauseEnds) => {
               setAudioMap((prev) => {
                 const old = prev[activeProject.id];
                 if (old?.url && old.url !== url) URL.revokeObjectURL(old.url);
@@ -572,14 +574,23 @@ export default function App() {
                   [activeProject.id]: { bytes, url },
                 };
               });
+              const alignedBeats =
+                durationSec && activeProject.beats.length > 0
+                  ? alignBeatsToPauseTimestamps(activeProject.beats, pauseEnds || [], durationSec)
+                  : undefined;
               updateActiveProject(
                 {
                   voFilename: filename,
                   ...(durationSec ? { duration: durationSec } : {}),
+                  ...(alignedBeats ? { beats: alignedBeats } : {}),
                 },
                 false,
               );
-              showToast(`Audio synced: ${filename}`);
+              showToast(
+                pauseEnds && pauseEnds.length > 0
+                  ? `Audio synced & snapped to ${pauseEnds.length} speech pauses: ${filename}`
+                  : `Audio synced: ${filename}`,
+              );
             }}
             onAttachBeatImage={handleAttachBeatImage}
             onRemoveBeatImage={handleRemoveBeatImage}

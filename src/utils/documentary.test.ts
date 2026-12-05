@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SURFACE_CONFIG, VOICE_REPO_URL } from '../data/curatedTopics';
+import { ORIGINAL_SKILL_PACK_FILES } from '../data/originalSkillPack';
+import { detectPausesFromPcm } from './audioAlign';
 import {
   addCustomBeat,
+  alignBeatsToPauseTimestamps,
   applySmartRecipeVariety,
   buildBrief,
   buildBundleManifest,
@@ -20,6 +23,7 @@ import {
   deriveBeatLabel,
   duplicateBeat,
   evaluatePacing,
+  getActiveCaptionChunk,
   lintVoScript,
   mergeBeatWithNext,
   moveBeat,
@@ -27,6 +31,7 @@ import {
   rebuildBeatsFromScript,
   recalculateBeatTimings,
   splitBeatAt,
+  splitCaptionChunks,
   unpackVoPayload,
 } from './documentary';
 
@@ -133,7 +138,11 @@ test('buildCues emits film, engine, scratch, and shot cues for Vintage 2D & Stam
 
   const py = buildRenderAllPy();
   assert.ok(py.includes('IS_PORTRAIT = H > W'));
-  assert.ok(py.includes('textwrap.wrap'));
+  assert.ok(py.includes('wrap_text_px'));
+  assert.ok(py.includes('build_timed_caption_chunks'));
+  assert.ok(py.includes('subtitles.srt'));
+  assert.ok(py.includes('"-ar", "48000"'));
+  assert.ok(py.includes('PAD = int(W * 0.055)'));
   assert.ok(py.includes('assets'));
 });
 
@@ -372,6 +381,92 @@ test('custom Pro videoSettings propagate into brief, cues, render_all.py, and ma
   assert.ok(py.includes('brief.get("render_settings", {}).get("crf", 24)'));
   assert.ok(py.includes('brief.get("audio_mastering", {}).get("loudness_lufs", -14)'));
 });
+
+test('splitCaptionChunks and getActiveCaptionChunk preserve 100% of spoken words with zero truncation', () => {
+  const balticBeat2 =
+    'A commercial tanker dragged a multi-ton steel anchor for dozens of kilometers before maritime police finally diverted the vessel away from the corridor.';
+  const portraitChunks = splitCaptionChunks(balticBeat2, 58);
+  assert.ok(portraitChunks.length >= 2);
+  assert.equal(portraitChunks.join(' '), balticBeat2);
+  assert.ok(portraitChunks[portraitChunks.length - 1].endsWith('from the corridor.'));
+
+  const early = getActiveCaptionChunk(balticBeat2, 0.05, true);
+  const late = getActiveCaptionChunk(balticBeat2, 0.95, true);
+  assert.equal(early.chunkIndex, 0);
+  assert.equal(late.chunkIndex, late.totalChunks - 1);
+  assert.ok(late.chunkText.includes('from the corridor.'));
+});
+
+test('alignBeatsToPauseTimestamps snaps beat boundaries to real spoken pauses monotonically', () => {
+  const script = [
+    'Beneath the cold water of the Baltic Sea, a single undersea power cable went dark within seconds.',
+    'A commercial tanker dragged a multi-ton steel anchor for dozens of kilometers before maritime police finally diverted the vessel away from the corridor.',
+    'Investigators compared satellite radar pings, crew radio logs, and sonar scars carved straight across the seabed.',
+    'What looked at first like a maritime accident revealed how vulnerable global internet and energy arteries really are.',
+    'The Baltic Anchor Trail exposes the invisible battlefield beneath modern infrastructure.',
+  ].join(' ');
+  const beats = rebuildBeatsFromScript(script, 'The Baltic Anchor Trail', 42.79);
+  const realPauses = [9.33, 19.04, 28.2, 36.13];
+  const aligned = alignBeatsToPauseTimestamps(beats, realPauses, 42.79);
+
+  assert.equal(aligned.length, 5);
+  assert.equal(aligned[0].t_start, 0);
+  assert.equal(aligned[1].t_start, 9.33);
+  assert.equal(aligned[2].t_start, 19.04);
+  assert.equal(aligned[3].t_start, 28.2);
+  assert.equal(aligned[4].t_start, 36.13);
+  assert.equal(aligned[4].t_end, 42.79);
+  for (let i = 1; i < aligned.length; i++) {
+    assert.equal(aligned[i].t_start, aligned[i - 1].t_end);
+    assert.ok(aligned[i].t_end > aligned[i].t_start);
+  }
+
+  // Real 11-pause Baltic Anchor Trail waveform: Beat 2 boundary (~6.72s est) should snap onto 9.07s/9.33s pause
+  const balticFullPauses = [3.39, 9.07, 9.33, 14.04, 19.04, 21.87, 24.19, 28.2, 33.2, 36.11, 38.39];
+  const alignedFull = alignBeatsToPauseTimestamps(beats, balticFullPauses, 42.79);
+  assert.ok(alignedFull[1].t_start === 9.07 || alignedFull[1].t_start === 9.33);
+  assert.equal(alignedFull[2].t_start, 19.04);
+  assert.equal(alignedFull[3].t_start, 28.2);
+  assert.equal(alignedFull[4].t_start, 36.11);
+});
+
+test('detectPausesFromPcm detects spoken pauses between audio bursts', () => {
+  const sr = 8000;
+  const totalSec = 5;
+  const samples = new Float32Array(sr * totalSec);
+  const fillTone = (startSec: number, endSec: number) => {
+    for (let i = Math.floor(startSec * sr); i < Math.floor(endSec * sr); i++) {
+      samples[i] = 0.6 * Math.sin((2 * Math.PI * 220 * i) / sr);
+    }
+  };
+  fillTone(0.0, 1.5);
+  fillTone(2.0, 3.3);
+  fillTone(3.8, 5.0);
+
+  const pauses = detectPausesFromPcm(samples, sr);
+  assert.equal(pauses.length, 2);
+  assert.ok(Math.abs(pauses[0] - 2.0) <= 0.06);
+  assert.ok(Math.abs(pauses[1] - 3.8) <= 0.06);
+});
+
+test('ORIGINAL_SKILL_PACK_FILES align_timing.py, mix_and_mux.sh, and engines include dynamic alignment, 48kHz stereo muxing, and font fallbacks', () => {
+  const alignFile = ORIGINAL_SKILL_PACK_FILES.find((f) => f.path.endsWith('align_timing.py'));
+  const muxFile = ORIGINAL_SKILL_PACK_FILES.find((f) => f.path.endsWith('mix_and_mux.sh'));
+  const boardFile = ORIGINAL_SKILL_PACK_FILES.find((f) => f.path.endsWith('board_engine.py'));
+  const vintageFile = ORIGINAL_SKILL_PACK_FILES.find((f) => f.path.endsWith('vintage_engine.py'));
+
+  assert.ok(alignFile?.content.includes('ffprobe'));
+  assert.ok(alignFile?.content.includes('aveslution_*_brief.json'));
+  assert.ok(alignFile?.content.includes('evidence_board'));
+  assert.ok(alignFile?.content.includes('clean_script_without_beats'));
+  assert.ok(alignFile?.content.includes('--write'));
+  assert.ok(muxFile?.content.includes('aresample=48000'));
+  assert.ok(muxFile?.content.includes('-ar 48000 -ac 2'));
+  assert.ok(muxFile?.content.includes('-shortest'));
+  assert.ok(boardFile?.content.includes('DejaVuSansMono-Bold.ttf'));
+  assert.ok(vintageFile?.content.includes('DejaVuSansMono-Bold.ttf'));
+});
+
 
 
 

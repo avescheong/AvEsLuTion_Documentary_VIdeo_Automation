@@ -25,6 +25,7 @@ import {
   lintVoScript,
   unpackVoPayload,
 } from '../utils/documentary';
+import { analyzeAudioPauses } from '../utils/audioAlign';
 import { playBeatSfxSequence } from '../utils/sfx';
 import { BeatSheetStudio } from './BeatSheetStudio';
 import { LiveBoardPreview } from './LiveBoardPreview';
@@ -37,7 +38,13 @@ interface Step3VoiceBeatsProps {
   hasAudio: boolean;
   beatImages: Record<number, BeatImageAsset>;
   onUpdateProject: (patch: Partial<DocumentaryProject>, rebuildBeats?: boolean) => void;
-  onAudioLoaded: (bytes: Uint8Array, filename: string, url: string, durationSec?: number) => void;
+  onAudioLoaded: (
+    bytes: Uint8Array,
+    filename: string,
+    url: string,
+    durationSec?: number,
+    pauseEnds?: number[],
+  ) => void;
   onAttachBeatImage: (beatIndex: number, file: File) => void;
   onRemoveBeatImage: (beatIndex: number) => void;
   onUpdateBeats: (beats: BeatItem[]) => void;
@@ -166,8 +173,16 @@ export function Step3VoiceBeats({
     const objectUrl = URL.createObjectURL(file);
     file
       .arrayBuffer()
-      .then((buf) => {
+      .then(async (buf) => {
         const bytes = new Uint8Array(buf);
+        const analysis = await analyzeAudioPauses(bytes);
+        if (analysis && analysis.duration > 1) {
+          onAudioLoaded(bytes, file.name, objectUrl, analysis.duration, analysis.pauseEnds);
+          setTtsStatus(
+            `Synced ${file.name} (${analysis.duration}s${analysis.pauseEnds.length ? ` · ${analysis.pauseEnds.length} speech pauses snapped` : ''}) and packed for Step 4 ZIP.`,
+          );
+          return;
+        }
         const probe = new Audio(objectUrl);
         probe.onloadedmetadata = () => {
           const exactDur =
@@ -217,19 +232,27 @@ export function Step3VoiceBeats({
       const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
       const url = URL.createObjectURL(blob);
       const filename = data.filename || 'vo.wav';
-      const probe = new Audio(url);
-      probe.onloadedmetadata = () => {
-        const exactDur =
-          Number.isFinite(probe.duration) && probe.duration > 1 ? Number(probe.duration.toFixed(2)) : undefined;
-        onAudioLoaded(bytes, filename, url, exactDur);
+      const analysis = await analyzeAudioPauses(bytes);
+      if (analysis && analysis.duration > 1) {
+        onAudioLoaded(bytes, filename, url, analysis.duration, analysis.pauseEnds);
         setTtsStatus(
-          `Synthesized ${filename} (${voiceName}${exactDur ? ` · ${exactDur}s` : ''}) and synced all ${project.beats.length} beats.`,
+          `Synthesized ${filename} (${voiceName} · ${analysis.duration}s${analysis.pauseEnds.length ? ` · ${analysis.pauseEnds.length} pauses aligned` : ''}) and synced all ${project.beats.length} beats.`,
         );
-      };
-      probe.onerror = () => {
-        onAudioLoaded(bytes, filename, url);
-        setTtsStatus(`Synthesized ${filename} (${voiceName}) and packed into bundle.`);
-      };
+      } else {
+        const probe = new Audio(url);
+        probe.onloadedmetadata = () => {
+          const exactDur =
+            Number.isFinite(probe.duration) && probe.duration > 1 ? Number(probe.duration.toFixed(2)) : undefined;
+          onAudioLoaded(bytes, filename, url, exactDur);
+          setTtsStatus(
+            `Synthesized ${filename} (${voiceName}${exactDur ? ` · ${exactDur}s` : ''}) and synced all ${project.beats.length} beats.`,
+          );
+        };
+        probe.onerror = () => {
+          onAudioLoaded(bytes, filename, url);
+          setTtsStatus(`Synthesized ${filename} (${voiceName}) and packed into bundle.`);
+        };
+      }
     } catch (err) {
       setTtsStatus('');
       setTtsError(

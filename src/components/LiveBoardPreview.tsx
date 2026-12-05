@@ -14,7 +14,14 @@ import {
 } from 'lucide-react';
 import { FORMAT_CONFIG, SURFACE_CONFIG, type SurfacePattern } from '../data/curatedTopics';
 import type { BeatImageAsset, BeatItem, DocumentaryProject, ProductionEngine, SurfaceId } from '../types/studio';
-import { countWords, DEFAULT_VIDEO_SETTINGS, evaluatePacing, fmtMMSS, fmtTimecode } from '../utils/documentary';
+import {
+  countWords,
+  DEFAULT_VIDEO_SETTINGS,
+  evaluatePacing,
+  fmtMMSS,
+  fmtTimecode,
+  getActiveCaptionChunk,
+} from '../utils/documentary';
 import { playBeatSfxSequence } from '../utils/sfx';
 
 interface LiveBoardPreviewProps {
@@ -640,13 +647,12 @@ export function LiveBoardPreview({
     return fullLabel.slice(0, chars);
   }, [mode, isPlaying, fullLabel, effectiveTime, activeBeat.t_start]);
 
-  const subtitleWords = useMemo(() => {
-    const words = (activeBeat.note || '').trim().split(/\s+/).filter(Boolean);
-    const highlightedCount = isPlaying
-      ? Math.max(1, Math.round(words.length * Math.min(1, beatProgress * 1.1)))
-      : 0;
-    return { words, highlightedCount };
-  }, [activeBeat.note, isPlaying, beatProgress]);
+  const isPortrait = project.aspect === '9:16';
+
+  const captionChunk = useMemo(
+    () => getActiveCaptionChunk(activeBeat.note || '', isPlaying ? beatProgress : 0, isPortrait),
+    [activeBeat.note, isPlaying, beatProgress, isPortrait],
+  );
 
   const motionScaleAmp = vs.motionIntensity === 'subtle' ? 0.03 : vs.motionIntensity === 'kinetic' ? 0.1 : 0.06;
   const motionPanAmp = vs.motionIntensity === 'subtle' ? 5 : vs.motionIntensity === 'kinetic' ? 14 : 8;
@@ -667,7 +673,6 @@ export function LiveBoardPreview({
     }
   }, [activeBeat.motion, beatProgress, isPlaying, mode, motionPanAmp, motionScaleAmp]);
 
-  const isPortrait = project.aspect === '9:16';
   const isGlitch = activeBeat.recipe === 'TITLE_GLITCH';
   const isStamp = activeBeat.recipe === 'STAMP';
   const isBroadsheet = surf.pattern === 'broadsheet';
@@ -841,7 +846,7 @@ export function LiveBoardPreview({
         {!isVintageScene && (
           <div
             className={`absolute inset-x-3 z-10 flex items-center justify-center transition-transform duration-300 ${
-              isBroadsheet ? 'top-13 bottom-16' : 'top-11 bottom-16'
+              isBroadsheet ? 'top-11 bottom-14' : 'top-9 bottom-14'
             }`}
             style={{ transform: isNetworkReveal ? 'scale(0.91)' : undefined }}
           >
@@ -884,7 +889,9 @@ export function LiveBoardPreview({
                 )}
 
                 <div
-                  className="relative grid gap-2.5 rounded-md border-2 p-2.5 shadow-2xl transition-transform duration-150"
+                  className={`relative grid gap-2 rounded-md border-2 shadow-2xl transition-transform duration-150 ${
+                    mode === 'setup' && !inTheater ? 'p-2' : 'p-2.5'
+                  }`}
                   style={{
                     gridTemplateColumns: isPortrait ? '1fr' : '1.05fr 1.25fr',
                     backgroundColor: surf.cardHex,
@@ -906,7 +913,15 @@ export function LiveBoardPreview({
                     aria-hidden="true"
                   />
 
-                  <div className={`relative overflow-hidden rounded ${isPortrait ? 'h-24' : 'h-28 sm:h-32'}`}>
+                  <div
+                    className={`relative overflow-hidden rounded ${
+                      isPortrait
+                        ? 'h-22'
+                        : mode === 'setup' && !inTheater
+                          ? 'h-24'
+                          : 'h-28 sm:h-32'
+                    }`}
+                  >
                     {activeBeatImage ? (
                       <>
                         <img
@@ -1007,24 +1022,31 @@ export function LiveBoardPreview({
           </div>
         )}
 
-        {/* Bottom Word-Highlighted Broadcast Subtitles + Progress Strip */}
-        <div className="absolute inset-x-0 bottom-0 z-20 bg-[#080d1a]/92 px-3 py-2 text-slate-100">
-          <p className={`line-clamp-2 leading-snug ${isPortrait ? 'text-[10px]' : 'text-xs'}`}>
-            {subtitleWords.words.map((w, idx) => (
-              <span
-                key={`${idx}-${w}`}
-                className={
-                  isPlaying && idx < subtitleWords.highlightedCount
-                    ? 'font-semibold text-white'
-                    : isPlaying
-                      ? 'text-slate-400'
-                      : 'text-slate-100'
-                }
-              >
-                {w}{' '}
+        {/* Bottom Zero-Truncation Timed Broadcast Subtitles + Progress Strip */}
+        <div className="absolute inset-x-0 bottom-0 z-20 bg-[#080d1a]/92 px-3 py-1.5 text-slate-100">
+          <div className="flex items-start justify-between gap-2">
+            <p className={`min-w-0 flex-1 leading-snug ${isPortrait ? 'text-[10px]' : 'text-[11px] sm:text-xs'}`}>
+              {captionChunk.words.map((w, idx) => (
+                <span
+                  key={`${captionChunk.chunkIndex}-${idx}-${w}`}
+                  className={
+                    isPlaying && idx < captionChunk.highlightedCount
+                      ? 'font-semibold text-white'
+                      : isPlaying
+                        ? 'text-slate-400'
+                        : 'text-slate-100'
+                  }
+                >
+                  {w}{' '}
+                </span>
+              ))}
+            </p>
+            {captionChunk.totalChunks > 1 && (
+              <span className="mt-0.5 shrink-0 rounded bg-white/10 px-1 py-0.5 font-mono text-[8px] font-semibold text-slate-300 tabular-nums">
+                {captionChunk.chunkIndex + 1}/{captionChunk.totalChunks}
               </span>
-            ))}
-          </p>
+            )}
+          </div>
           <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-slate-800">
             <div
               className="h-full transition-all duration-100"

@@ -32,6 +32,7 @@ import { LiveBoardPreview } from './LiveBoardPreview';
 interface Step1FormatProps {
   project: DocumentaryProject;
   studioMode: StudioMode;
+  hasAudio?: boolean;
   onUpdateProject: (patch: Partial<DocumentaryProject>, rebuildBeats?: boolean) => void;
   onNextStep: () => void;
 }
@@ -89,6 +90,7 @@ const ACCENT_SWATCHES = [
 export function Step1Format({
   project,
   studioMode,
+  hasAudio = false,
   onUpdateProject,
   onNextStep,
 }: Step1FormatProps) {
@@ -165,8 +167,8 @@ export function Step1Format({
                 {QUICK_PRESETS.map((preset) => {
                   const active =
                     project.aspect === preset.aspect &&
-                    Math.abs(project.duration - preset.duration) < 0.5 &&
-                    project.surface === preset.surface;
+                    project.surface === preset.surface &&
+                    (hasAudio || Math.abs(project.duration - preset.duration) < 0.5);
                   const isVertical = preset.aspect === '9:16';
                   return (
                     <button
@@ -177,11 +179,11 @@ export function Step1Format({
                         onUpdateProject(
                           {
                             aspect: preset.aspect,
-                            duration: preset.duration,
+                            ...(hasAudio ? {} : { duration: preset.duration }),
                             wpm: preset.wpm,
                             surface: preset.surface,
                           },
-                          true,
+                          !hasAudio,
                         )
                       }
                       className={`group flex flex-col items-start rounded-xl border p-3.5 text-left transition-all ${
@@ -265,6 +267,7 @@ export function Step1Format({
                   Target Video Length
                 </label>
                 <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                  {hasAudio ? 'Synced to audio · ' : ''}
                   {fmtMMSS(project.duration)} ({Math.round(project.duration * vs.fps).toLocaleString()} frames @ {vs.fps}fps)
                 </span>
               </div>
