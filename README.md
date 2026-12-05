@@ -88,3 +88,9 @@ bun run build:win-offline                                             # Windows 
 ## Ecosystem
 - **[More Projects by Aves Cheong](https://avescheong.github.io/GitHub_Aves_Cheong/)**
 - **[AvEsLution_Voice — Broadcast Voiceover Studio](https://avescheong.github.io/AvEsLution_Voice/)**
+
+---
+
+## License
+Released under the **MIT License** — see [LICENSE](LICENSE) for full details.
+
