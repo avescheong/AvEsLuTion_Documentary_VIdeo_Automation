@@ -2,8 +2,8 @@
 
 End-to-end documentary pre-production, script pacing, voiceover handoff, live multi-layer evidence-board animatic preview, and self-contained MP4 render bundle builder.
 
-- **GitHub Pages Showcase & In-Page Live App:** [https://avescheong.github.io/AvEsLuTion_Documentary_VIdeo_Automation/](https://avescheong.github.io/AvEsLuTion_Documentary_VIdeo_Automation/) (White/Light theme default with Dark mode toggle + embedded Studio)
-- **Fullscreen Web Studio:** [https://avescheong.github.io/AvEsLuTion_Documentary_VIdeo_Automation/studio/](https://avescheong.github.io/AvEsLuTion_Documentary_VIdeo_Automation/studio/)
+- **GitHub Pages Showcase & In-Page Live App:** [https://avescheong.github.io/AvEsLuTion_Documentary_Video_Automation/](https://avescheong.github.io/AvEsLuTion_Documentary_Video_Automation/) (White/Light theme default with Dark mode toggle + embedded Studio)
+- **Fullscreen Web Studio:** [https://avescheong.github.io/AvEsLuTion_Documentary_Video_Automation/studio/](https://avescheong.github.io/AvEsLuTion_Documentary_Video_Automation/studio/)
 - **Companion Voiceover Generator:** [AvEsLution_Voice](https://avescheong.github.io/AvEsLution_Voice/)
 - **More Projects by Aves Cheong:** [GitHub_Aves_Cheong Portfolio](https://avescheong.github.io/GitHub_Aves_Cheong/)
 
